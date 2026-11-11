@@ -1,0 +1,728 @@
+﻿pdf_page_index,abbrev,expansion,entity_type,candidate
+2,INFO,INFORMATION,abbreviation_definition,False
+2,INSUL,"INSULATE, (D), (ION)",abbreviation_definition,False
+2,ACM,ALUMINUM COMPOSITE MATERIAL,abbreviation_definition,False
+2,INV,INVERT,abbreviation_definition,False
+2,CV,COVER,abbreviation_definition,False
+2,ACT,ACOUSTICAL CEILING TILE,abbreviation_definition,False
+2,G001,GENERAL INFORMATION + INDEX,abbreviation_definition,False
+2,ADJ,ADJUSTABLE,abbreviation_definition,False
+2,JT,JOINT,abbreviation_definition,False
+2,A101,DIRECTION OF VIEW,abbreviation_definition,False
+2,G102,CODE + LIFE SAFETY,abbreviation_definition,False
+2,AFF,ABOVE FINISH FLOOR,abbreviation_definition,False
+2,G200,UL RATED METAL STUD WALL ASSEMBLIES,abbreviation_definition,False
+2,ALT,ALTERNATE,abbreviation_definition,False
+2,LAV,LAVATORY,abbreviation_definition,False
+2,G301,TYPICAL ACCESSIBILITY STANDARDS,abbreviation_definition,False
+2,LVT,LUXURY VINYL TILE,abbreviation_definition,False
+2,G302,TYPICAL ACCESSIBILITY STANDARDS,abbreviation_definition,False
+2,ARCH,ARCHITECTURAL,abbreviation_definition,False
+2,G401,FOR REFERENCE ONLY - PANORAMIC VIEWS,abbreviation_definition,False
+2,AVB,AIR VAPOR BARRIER,abbreviation_definition,False
+2,MAX,MAXIMUM,abbreviation_definition,False
+2,MDF,MEDIUM DENSITY,abbreviation_definition,False
+2,BRD,BOARD,abbreviation_definition,False
+2,MECH,MECHANICAL,abbreviation_definition,False
+2,C200,SITE PLAN,abbreviation_definition,False
+2,BLDG,BUILDING,abbreviation_definition,False
+2,MEZZ,MEZZANINE,abbreviation_definition,False
+2,C300,GRADING PLAN,abbreviation_definition,False
+2,BLK,BLOCK(ING),abbreviation_definition,False
+2,MFR,MANUFACTURER,abbreviation_definition,False
+2,BO,BOTTOM OF,abbreviation_definition,False
+2,MGR,MANAGER,abbreviation_definition,False
+2,C400,UTILITY PLAN,abbreviation_definition,False
+2,BRG,BEARING,abbreviation_definition,False
+2,MIN,MINIMUM,abbreviation_definition,False
+2,C600,EROSION AND SEDIMENT CONTROL PLAN,abbreviation_definition,False
+2,BSMT,BASEMENT,abbreviation_definition,False
+2,MISC,MISCELANEOUS,abbreviation_definition,False
+2,BW,BOTH WAYS,abbreviation_definition,False
+2,MTD,MOUNT (ED),abbreviation_definition,False
+2,MTL,METAL,abbreviation_definition,False
+2,CAB,CABINET,abbreviation_definition,False
+2,CB,CATCH BASIN,abbreviation_definition,False
+2,NIC,NOT IN CONTRACT,abbreviation_definition,False
+2,CCSA,CUSTOM COLOR SELECTED BY,abbreviation_definition,False
+2,NOM,NOMINAL,abbreviation_definition,False
+2,L-L100,OVERALL LANDSCAPE PLAN,abbreviation_definition,False
+2,CG,CORNER GUARD,abbreviation_definition,False
+2,NRC,NOISE REDUCTION COEFFICIENT,abbreviation_definition,False
+2,L-L101,LANDSCAPE PLAN,abbreviation_definition,False
+2,NTS,NOT TO SCALE,abbreviation_definition,False
+2,L-L501,LANDSCAPE DETAILS,abbreviation_definition,False
+2,L-R100,OVERALL IRRIGATION PLAN,abbreviation_definition,False
+2,CHAM,CHAMFER,abbreviation_definition,False
+2,OC,ON CENTER,abbreviation_definition,False
+2,CJ,CONTROL JOINT,abbreviation_definition,False
+2,OD,OUTSIDE DIAMETER,abbreviation_definition,False
+2,L-R101,IRRIGATION PLAN,abbreviation_definition,False
+2,CL,CENTER LINE,abbreviation_definition,False
+2,L-R501,IRRIGATION DETAILS,abbreviation_definition,False
+2,CLG,CEILING,abbreviation_definition,False
+2,CM,CONSTRUCTION MANAGER,abbreviation_definition,False
+2,AD000,DEMOLITION SITE PLAN,abbreviation_definition,False
+2,COL,COLUMN,abbreviation_definition,False
+2,OH,OVERHEAD,abbreviation_definition,False
+2,CONC,CONCRETE,abbreviation_definition,False
+2,OPP,OPPOSITE,abbreviation_definition,False
+2,CONT,CONTINUOUS,abbreviation_definition,False
+2,OSB,ORIENTED STRAND BOARD,abbreviation_definition,False
+2,CMU,CONCRETE MASONRY UNIT,abbreviation_definition,False
+2,OZ,OUNCE,abbreviation_definition,False
+2,AS101,OVERALL SITE PLAN,abbreviation_definition,False
+2,CSBA,COLOR SELECTED BY ARCHITECT,abbreviation_definition,False
+2,AS401,ENLARGED SITE PLANS,abbreviation_definition,False
+2,CT,CERAMIC TILE,abbreviation_definition,False
+2,PL,PLATE,abbreviation_definition,False
+2,AS402,ENLARGED SITE PLANS,abbreviation_definition,False
+2,PLAM,PLASTIC LAMINATE,abbreviation_definition,False
+2,AS501,SITE DETAILS,abbreviation_definition,False
+2,DB,DECK BEARING,abbreviation_definition,False
+2,PNT,PAINT (ED),abbreviation_definition,False
+2,DBL,DOUBLE,abbreviation_definition,False
+2,PAIR,"DRAWN, HYPEN",abbreviation_definition,False
+2,DEPT,DEPARTMENT,abbreviation_definition,False
+2,PT,POST TENSIONED,abbreviation_definition,False
+2,DF,DRINKING FOUNTAIN,abbreviation_definition,False
+2,PLY,PLYWOOD,abbreviation_definition,False
+2,DIA,DIAMETER,abbreviation_definition,False
+2,DIM,DIMENSION,abbreviation_definition,False
+2,QT,QUARRY TILE,abbreviation_definition,False
+2,DW,DISHWASHER,abbreviation_definition,False
+2,RCP,REFLECTED CEILING PLAN,abbreviation_definition,False
+2,A190,OVERALL ROOF PLAN,abbreviation_definition,False
+2,REC,RECESSED,abbreviation_definition,False
+2,A201,EXTERIOR ELEVATIONS,abbreviation_definition,False
+2,REF,REFERENCE,abbreviation_definition,False
+2,A301,BUILDING SECTIONS,abbreviation_definition,False
+2,REINF,REINFORCE (ING),abbreviation_definition,False
+2,A302,BUILDING SECTIONS,abbreviation_definition,False
+2,REPL,REPLACE,abbreviation_definition,False
+2,A351,WALL SECTIONS,abbreviation_definition,False
+2,EIFS,EXTERIOR INSULATION SYSTEM,abbreviation_definition,False
+2,REQD,REQUIRED,abbreviation_definition,False
+2,EJ,EXPANSION JOINT,abbreviation_definition,False
+2,A352,WALL SECTIONS,abbreviation_definition,False
+2,ELEC,ELECTRICAL,abbreviation_definition,False
+2,A400,FINISH LEGEND + SCHEDULE,abbreviation_definition,False
+2,ELEV,ELEVATION,abbreviation_definition,False
+2,RO,ROUGH OPENING,abbreviation_definition,False
+2,A401,ENLARGED PLANS + ELEVATIONS,abbreviation_definition,False
+2,EQ,EQUAL,abbreviation_definition,False
+2,A402,ENLARGED PLANS + ELEVATIONS,abbreviation_definition,False
+2,EQUIP,EQUIPMENT,abbreviation_definition,False
+2,SALV,SALVAGE (ED),abbreviation_definition,False
+2,A403,ENLARGED PLANS + ELEVATIONS,abbreviation_definition,False
+2,EVAP,EVAPORATIVE,abbreviation_definition,False
+2,SECT,SECTION,abbreviation_definition,False
+2,A404,ENLARGED PLANS + ELEVATIONS,abbreviation_definition,False
+2,SF,SQUARE FOOT,abbreviation_definition,False
+2,EXP,EXPANSION,abbreviation_definition,False
+2,SIM,SIMILAR,abbreviation_definition,False
+2,A500,WALL TYPES + GENERAL NOTES,abbreviation_definition,False
+2,SPEC,SPECIFICATION (S),abbreviation_definition,False
+2,A510,EXTERIOR DETAILS,abbreviation_definition,False
+2,EWC,ELECTRIC WATER COOLER,abbreviation_definition,False
+2,SQ,SQUARE,abbreviation_definition,False
+2,A520,INTERIOR FRAMING DETAILS,abbreviation_definition,False
+2,SS,STAINLESS STEEL,abbreviation_definition,False
+2,A530,CEILING DETAILS,abbreviation_definition,False
+2,FA,FIRE ALARM,abbreviation_definition,False
+2,STC,SOUND TRANSMISSION CLASS,abbreviation_definition,False
+2,A540,ROOF DETAILS,abbreviation_definition,False
+2,FD,FLOOR DRAIN,abbreviation_definition,False
+2,STD,STANDARD,abbreviation_definition,False
+2,FND,FOUNDATION,abbreviation_definition,False
+2,STL,STEEL,abbreviation_definition,False
+2,A560,GLAZING DETAILS,abbreviation_definition,False
+2,FE,FIRE EXTINGUISHER,abbreviation_definition,False
+2,STOR,STORAGE,abbreviation_definition,False
+2,A570,CASEWORK + INTERIOR DETAILS,abbreviation_definition,False
+2,FEC,FIRE EXTINGUISHER CABINET,abbreviation_definition,False
+2,A600,DOOR SCHEDULE + ELEVATIONS + DETAILS,abbreviation_definition,False
+2,FG,FINISH GRADE,abbreviation_definition,False
+2,SUSP,SUSPENDED,abbreviation_definition,False
+2,A610,CURTAIN WALL + STOREFRONT ELEVATIONS,abbreviation_definition,False
+2,FH,FIRE HYDRANT,abbreviation_definition,False
+2,SYM,SYMMETRY (ICAL),abbreviation_definition,False
+2,A700,SIGNAGE SCHEDULE + PLANS + DETAILS,abbreviation_definition,False
+2,FIN,FINISHED,abbreviation_definition,False
+2,FLR,FLOOR,abbreviation_definition,False
+2,FT,"FOOT, FEET",abbreviation_definition,False
+2,TEMP,TEMPORARY,abbreviation_definition,False
+2,SB101,FOOTING & FOUNDATION PLAN,abbreviation_definition,False
+2,FRP,FIBER REINFORCED PANEL,abbreviation_definition,False
+2,THRU,THROUGH,abbreviation_definition,False
+2,SB501,TYPICAL FOOTING & FOUNDATION DETAILS,abbreviation_definition,False
+2,FTG,FOOTING,abbreviation_definition,False
+2,SB601,CONCRETE SCHEDULES,abbreviation_definition,False
+2,FV,FIELD VERIFY,abbreviation_definition,False
+2,TRANS,TRANSFORMER,abbreviation_definition,False
+2,SB602,REINFORCING SCHEDULES,abbreviation_definition,False
+2,TS,TUBE STEEL,abbreviation_definition,False
+2,SB611,MASONRY SCHEDULES,abbreviation_definition,False
+2,GA,GAUGE,abbreviation_definition,False
+2,TYP,TYPICAL,abbreviation_definition,False
+2,GALV,GALVANIZED,abbreviation_definition,False
+2,SE001,GENERAL STRUCTURAL NOTES,abbreviation_definition,False
+2,GC,GENERAL CONTRACTOR,abbreviation_definition,False
+2,UNO,UNLESS OTHERWISE NOTED,abbreviation_definition,False
+2,SE002,GENERAL STRUCTURAL NOTES,abbreviation_definition,False
+2,GFRC,GLASS FIBER REINFORCED PANEL,abbreviation_definition,False
+2,SE003,LEGENDS & ABBREVIATIONS,abbreviation_definition,False
+2,GFRG,GLASS FIBER REINFORCED GYPSUM,abbreviation_definition,False
+2,SF101,ROOF FRAMING PLAN,abbreviation_definition,False
+2,GYP,GYPSUM,abbreviation_definition,False
+2,VCT,VINYL COMPOSITION TILE,abbreviation_definition,False
+2,SF102,UPPER ROOF FRAMING PLAN,abbreviation_definition,False
+2,GWB,GYPSUM WALLBOARD,abbreviation_definition,False
+2,SF511,TYPICAL ROOF FRAMING DETAILS,abbreviation_definition,False
+2,VEST,VESTIBULE,abbreviation_definition,False
+2,HB,HOSE BIB,abbreviation_definition,False
+2,VWC,VINYL WALL COVERING,abbreviation_definition,False
+2,SF512,ROOF FRAMING DETAILS,abbreviation_definition,False
+2,HC,HANDICAP ACCESSIBLE,abbreviation_definition,False
+2,SF541,MEDICAL EQUIPMENT,abbreviation_definition,False
+2,HDF,HIGH DENSITY FIBERBOARD,abbreviation_definition,False
+2,SF601,TYPICAL STEEL FRAMING SCHEDULES,abbreviation_definition,False
+2,HM,HOLLOW METAL,abbreviation_definition,False
+2,SF602,STEEL COLUMN SCHEDULE AND DETAILS,abbreviation_definition,False
+2,WC,WATER CLOSET,abbreviation_definition,False
+2,SF603,STEEL DECK SCHEDULES,abbreviation_definition,False
+2,SW501,EXTERIOR STEEL STUD DETAILS,abbreviation_definition,False
+2,WF,WIDE FLANGE BEAM,abbreviation_definition,False
+2,ID,INSIDE DIAMETER,abbreviation_definition,False
+2,SW502,EXTERIOR STEEL STUD DETAILS,abbreviation_definition,False
+2,ICF,INSULATED CONCRETE FORM,abbreviation_definition,False
+2,SW503,EXTERIOR STEEL STUD DETAILS,abbreviation_definition,False
+2,WWF,WELDED WIRE FABRIC,abbreviation_definition,False
+2,SW601,EXTERIOR STUD WALL SCHEDULES & DETAILS,abbreviation_definition,False
+2,SW602,EXTERIOR STEEL STUD WALL OPENING SCHEDULE,abbreviation_definition,False
+2,M101,FIRST FLOOR MECHANICAL PLAN,abbreviation_definition,False
+2,M501,MECHANICAL SCHEDULES AND DETAILS,abbreviation_definition,False
+2,M601,MECHANICAL DETAILS,abbreviation_definition,False
+2,M602,MECHANICAL DETAILS,abbreviation_definition,False
+2,P101,FIRST FLOOR PLUMBING PLAN,abbreviation_definition,False
+2,P102,ROOF LEVEL PLUMBING PLANS,abbreviation_definition,False
+2,P401,ENLARGED PLUMBING PLANS,abbreviation_definition,False
+2,P501,PLUMBING SCHEDULES AND DETAILS,abbreviation_definition,False
+2,P601,PLUMBING DETAILS,abbreviation_definition,False
+2,P602,PLUMBING DETAILS,abbreviation_definition,False
+2,P603,PLUMBING DETAILS,abbreviation_definition,False
+2,FP101,FIRST FLOOR FIRE PROTECTION,abbreviation_definition,False
+2,FP501,FIRE PROTECTION DETAILS,abbreviation_definition,False
+2,E001,ELECTRICAL TITLE SHEET,abbreviation_definition,False
+2,E002,ELECTRICALSPECIFICATIONS,abbreviation_definition,False
+2,E003,"ELECTRICAL NOTES, LEGENDS, & SCHEDULES",abbreviation_definition,False
+2,E111,ELECTRICAL SITE PLAN,abbreviation_definition,False
+2,E201,ELECTRICAL SITE DIAGRAMS,abbreviation_definition,False
+2,EL110,LIGHTING PLAN,abbreviation_definition,False
+2,EL210,LIGHTING DIAGRAMS,abbreviation_definition,False
+2,EL211,LIGHTING DIAGRAMS,abbreviation_definition,False
+2,EP111,ROOF PV PLAN,abbreviation_definition,False
+2,EP210,POWER DIAGRAMS,abbreviation_definition,False
+2,EP211,POWER DIAGRAMS,abbreviation_definition,False
+2,EP212,POWER DIAGRAMS,abbreviation_definition,False
+2,EP310,PANELBOARD SCHEDULES,abbreviation_definition,False
+2,EP410,ELECTRICAL ONE-LINE DIAGRAM,abbreviation_definition,False
+2,ES112,LEVEL 1 - SYSTEM PLAN,abbreviation_definition,False
+2,ES115,SYSTEM DIAGRAMS,abbreviation_definition,False
+2,ES116,SYSTEM DIAGRAMS,abbreviation_definition,False
+2,TA001,"AUDIO VISUAL NOTES, LEGENDS, & SCHEDULES",abbreviation_definition,False
+2,TA122,LEVEL 1 - AUDIOVISUAL RCP,abbreviation_definition,False
+2,TA701,AUDIOVISUAL DIAGRAMS,abbreviation_definition,False
+2,TI112,LEVEL 1 - INTERCOM PLAN,abbreviation_definition,False
+54,AB,ANCHOR BOLT (S),abbreviation_definition,False
+54,REINF,REINFORCING,abbreviation_definition,False
+54,ABV,ABOVE,abbreviation_definition,False
+54,REQD,REQUIRED,abbreviation_definition,False
+54,ALT,ALTERNATE,abbreviation_definition,False
+54,SDS,SELF-DRILLING SCREW,abbreviation_definition,False
+54,SFRS,SEISMIC FORCE RESISTING SYSTEM,abbreviation_definition,False
+54,ARCH,ARCHITECT(URAL),abbreviation_definition,False
+54,BLDG,BUILDING,abbreviation_definition,False
+54,BLW,BELOW,abbreviation_definition,False
+54,SIM,SIMILAR,abbreviation_definition,False
+54,SOG,SLAB ON GRADE,abbreviation_definition,False
+54,BOT,BOTTOM,abbreviation_definition,False
+54,SQ,SQUARE,abbreviation_definition,False
+54,BRB,BUCKLING-RESTRAINED BRACE,abbreviation_definition,False
+54,STAG,STAGGERED,abbreviation_definition,False
+54,BRG,BEARING,abbreviation_definition,False
+54,STD,STANDARD,abbreviation_definition,False
+54,BTWN,BETWEEN,abbreviation_definition,False
+54,STIFF,STIFFENER,abbreviation_definition,False
+54,CJ,CONSTRUCTION JOINT OR CONTROL,abbreviation_definition,False
+54,STL,STEEL,abbreviation_definition,False
+54,JOINT,STRUCT,abbreviation_definition,False
+54,CJP,COMPLETE JOINT PENETRATION,abbreviation_definition,False
+54,CMU,CONCRETE MASONRY UNIT,abbreviation_definition,False
+54,COL,COLUMN,abbreviation_definition,False
+54,TEMP,TEMPERATURE,abbreviation_definition,False
+54,CJ,ON PLAN (TOST).,abbreviation_definition,False
+54,CONC,CONCRETE,abbreviation_definition,False
+54,THDS,THREADS,abbreviation_definition,False
+54,CONST,CONSTRUCTION,abbreviation_definition,False
+54,TOC,TOP OF CONCRETE,abbreviation_definition,False
+54,CONT,CONTINUOUS,abbreviation_definition,False
+54,TOCP,TOP OF CONCRETE PIER,abbreviation_definition,False
+54,CONTR,CONTRACTOR,abbreviation_definition,False
+54,TOF,TOP OF FOOTING,abbreviation_definition,False
+54,CTR,CENTER,abbreviation_definition,False
+54,TOS,TOP OF SLAB,abbreviation_definition,False
+54,TOST,TOP OF STEEL,abbreviation_definition,False
+54,TOW,TOP OF WALL,abbreviation_definition,False
+54,DBA,DEFORMED BAR ANCHORS,abbreviation_definition,False
+54,TYP,TYPICAL,abbreviation_definition,False
+54,DBL,DOUBLE,abbreviation_definition,False
+54,UNO,UNLESS NOTED OTHERWISE,abbreviation_definition,False
+54,DIAG,DIAGONAL,abbreviation_definition,False
+54,DIM,DIMENSION,abbreviation_definition,False
+54,WF,WIDE FLANGE,abbreviation_definition,False
+54,WFRS,WIND FORCE RESISTING SYSTEM,abbreviation_definition,False
+54,WT,WEIGHT,abbreviation_definition,False
+54,WWF,WELDED WIRE FABRIC,abbreviation_definition,False
+54,DWL,DOWEL,abbreviation_definition,False
+54,EL,ELEVATION,abbreviation_definition,False
+54,ELEC,ELECTRICAL,abbreviation_definition,False
+54,ELEV,ELEVATOR,abbreviation_definition,False
+54,ENG,ENGINEER,abbreviation_definition,False
+54,EQ,EQUAL,abbreviation_definition,False
+54,EQUIP,EQUIPMENT,abbreviation_definition,False
+54,FDTN,FOUNDATION,abbreviation_definition,False
+54,FL,FLOOR,abbreviation_definition,False
+54,FTG,FOOTING,abbreviation_definition,False
+54,GA,GAUGE,abbreviation_definition,False
+54,GALV,GALVANIZED,abbreviation_definition,False
+54,GLB,GLU-LAMINATED BEAM,abbreviation_definition,False
+54,GR,GRADE,abbreviation_definition,False
+54,GSN,GENERAL STRUCTURAL NOTES,abbreviation_definition,False
+54,HB,HORIZONTAL BRIDGING,abbreviation_definition,False
+54,HSA,HEADED STUD ANCHORS,abbreviation_definition,False
+54,HSS,HOLLOW STRUCTURAL STEEL,abbreviation_definition,False
+54,IBC,INTERNATIONAL BUILDING CODE,abbreviation_definition,False
+54,ICC,INTERNATIONAL CODE COUNCIL,abbreviation_definition,False
+54,INSUL,INSULATION,abbreviation_definition,False
+54,JST,JOIST,abbreviation_definition,False
+54,JT,JOINT,abbreviation_definition,False
+54,KLF,KIPS PER LINEAL FOOT,abbreviation_definition,False
+54,KSF,KIPS PER SQUARE FOOT,abbreviation_definition,False
+54,KSI,KIPS PER SQUARE INCH,abbreviation_definition,False
+54,LF,LINEAL FOOT,abbreviation_definition,False
+54,LFRS,LATERAL FORCE RESISTING SYSTEM,abbreviation_definition,False
+54,LLH,LONG LEG HORIZONTAL,abbreviation_definition,False
+54,LLV,LONG LEG VERTICAL,abbreviation_definition,False
+54,LSH,LONG SIDE HORIZONTAL,abbreviation_definition,False
+54,SE001,GENERAL STRUCTURAL NOTES,abbreviation_definition,False
+54,LSV,LONG SIDE VERTICAL,abbreviation_definition,False
+54,SE002,GENERAL STRUCTURAL NOTES,abbreviation_definition,False
+54,MAS,MASONRY,abbreviation_definition,False
+54,SE003,LEGENDS & ABBREVIATIONS,abbreviation_definition,False
+54,MAX,MAXIMUM,abbreviation_definition,False
+54,SB101,FOOTING & FOUNDATION PLAN,abbreviation_definition,False
+54,MCJ,MASONRY CONTROL JOINT,abbreviation_definition,False
+54,SB501,TYPICAL FOOTING & FOUNDATION DETAILS,abbreviation_definition,False
+54,MECH,MECHANICAL,abbreviation_definition,False
+54,SB601,CONCRETE SCHEDULES,abbreviation_definition,False
+54,MFGR,MANUFACTURER,abbreviation_definition,False
+54,SB602,REINFORCING SCHEDULES,abbreviation_definition,False
+54,MIN,MINIMUM,abbreviation_definition,False
+54,SB611,MASONRY SCHEDULES,abbreviation_definition,False
+54,MISC,MISCELLANEOUS,abbreviation_definition,False
+54,SF101,ROOF FRAMING PLAN,abbreviation_definition,False
+54,NIC,NOT IN CONTRACT,abbreviation_definition,False
+54,SF102,UPPER ROOF FRAMING PLAN,abbreviation_definition,False
+54,NORM,NORMAL,abbreviation_definition,False
+54,SF511,TYPICAL ROOF FRAMING DETAILS,abbreviation_definition,False
+54,NTS,NOT TO SCALE,abbreviation_definition,False
+54,SF512,ROOF FRAMING DETAILS,abbreviation_definition,False
+54,SF541,MEDICAL EQUIPMENT,abbreviation_definition,False
+54,SF601,TYPICAL STEEL FRAMING SCHEDULES,abbreviation_definition,False
+54,OPNG,OPENING,abbreviation_definition,False
+54,SF602,STEEL COLUMN SCHEDULE AND DETAILS,abbreviation_definition,False
+54,OPP,OPPOSITE,abbreviation_definition,False
+54,SF603,STEEL DECK SCHEDULES,abbreviation_definition,False
+54,OWSJ,OPEN WEB STEEL JOIST,abbreviation_definition,False
+54,SW501,EXTERIOR STEEL STUD DETAILS,abbreviation_definition,False
+54,SW502,EXTERIOR STEEL STUD DETAILS,abbreviation_definition,False
+54,PAF,POWDER ACTUATED FASTENER,abbreviation_definition,False
+54,SW503,EXTERIOR STEEL STUD DETAILS,abbreviation_definition,False
+54,SW601,EXTERIOR STUD WALL SCHEDULES & DETAILS,abbreviation_definition,False
+54,PJP,PARTIAL JOINT PENETRATION,abbreviation_definition,False
+54,SW602,EXTERIOR STEEL STUD WALL OPENING,abbreviation_definition,False
+54,PL,PLATE,abbreviation_definition,False
+86,GRC,GALVANIZED RIGID CONDUIT,abbreviation_definition,False
+86,PVC,POLYVINYL CHLORIDE CONDUIT,abbreviation_definition,False
+86,AC,ALTERNATING CURRENT,abbreviation_definition,False
+86,PWR,POWER,abbreviation_definition,False
+86,ACLG,ABOVE CEILING,abbreviation_definition,False
+86,HOA,HAND-OFF-AUTOMATIC SWITCH,abbreviation_definition,False
+86,ADC,ANALOG-TO-DIGITAL,abbreviation_definition,False
+86,HORN,CEILING OR AS,abbreviation_definition,False
+86,HP,HORSE POWER,abbreviation_definition,False
+86,AF,AMP FRAME,abbreviation_definition,False
+86,HPF,HIGH POWER FACTOR,abbreviation_definition,False
+86,AFC,AVAILABLE FAULT CURRENT,abbreviation_definition,False
+86,REX,REQUEST TO EXIT,abbreviation_definition,False
+86,AFCI,ARC FAULT CIRCUIT,abbreviation_definition,False
+86,HTG,HEATING,abbreviation_definition,False
+86,RF,RADIO FREQUENCY,abbreviation_definition,False
+86,HTR,HEATER,abbreviation_definition,False
+86,RFM,ROOF MOUNTED,abbreviation_definition,False
+86,HV,HIGH VOLTAGE,abbreviation_definition,False
+86,RL,LOAD RESISTANCE,abbreviation_definition,False
+86,AFG,ABOVE FINISHED GRADE,abbreviation_definition,False
+86,HVAC,"HEATING, VENTILATING & AIR",abbreviation_definition,False
+86,RLA,RATED LOAD AMPS,abbreviation_definition,False
+86,AHU,AIR HANDLING UNIT,abbreviation_definition,False
+86,AIC,AMPS INTERRUPTING CAPACITY,abbreviation_definition,False
+86,HZ,HERTZ,abbreviation_definition,False
+86,RMC,RIGID METALLIC CONDUIT,abbreviation_definition,False
+86,AL,ALUMINUM,abbreviation_definition,False
+86,I/W,INTERLOCK WITH,abbreviation_definition,False
+86,RMP,ROCKY MOUNTAIN POWER,abbreviation_definition,False
+86,ALT,ALTERNATE,abbreviation_definition,False
+86,IC,INTERRUPTING CAPACITY,abbreviation_definition,False
+86,RMS,ROOT MEAN SQUARE,abbreviation_definition,False
+86,AM,AMPS METER,abbreviation_definition,False
+86,IFC,INTERNATIONAL FIRE CODE,abbreviation_definition,False
+86,RNC,RIGID NON-METALLIC COND.,abbreviation_definition,False
+86,AMP,AMPERE,abbreviation_definition,False
+86,IG,ISOLATED GROUND,abbreviation_definition,False
+86,RPM,ROTATIONS-PER-MINUTE,abbreviation_definition,False
+86,AMPL,AMPLIFIER,abbreviation_definition,False
+86,IIR,INFINITE IMPULSE RESPONSE,abbreviation_definition,False
+86,RS,SOURCE RESISTANCE,abbreviation_definition,False
+86,ANN,ANNUNCIATOR,abbreviation_definition,False
+86,RT,TOTAL RESISTANCE,abbreviation_definition,False
+86,AOE,AUDIO-OVER-ETHERNET,abbreviation_definition,False
+86,IMC,INTERMEDIATE METALLIC,abbreviation_definition,False
+86,RTU,ROOF TOP UNIT,abbreviation_definition,False
+86,RX,RECEIVER,abbreviation_definition,False
+86,S/N,SOLID NEUTRAL,abbreviation_definition,False
+86,ARCH,"ARCHITECT, ARCHITECTURAL",abbreviation_definition,False
+86,IR,INFRARED,abbreviation_definition,False
+86,IT,TOTAL CURRENT,abbreviation_definition,False
+86,SBB,SECONDARY BONDING BUSBAR,abbreviation_definition,False
+86,J-BOX,JUNCTION BOX,abbreviation_definition,False
+86,SBG,SUPPLEMENTARY BONDING,abbreviation_definition,False
+86,ATS,AUTOMATIC TRANSFER SWITCH,abbreviation_definition,False
+86,KCMIL,1000 CIRCULAR MILS (MCM),abbreviation_definition,False
+86,GRID,ISOLATED GROUND RECEPTACLE,abbreviation_definition,False
+86,AUTO,AUTOMATIC,abbreviation_definition,False
+86,KHZ,THOUSANDS OF HZ,abbreviation_definition,False
+86,SBJ,SYSTEM BONDING JUMPER,abbreviation_definition,False
+86,AUX,AUXILIARY,abbreviation_definition,False
+86,KV,KILOVOLT,abbreviation_definition,False
+86,SC,SURFACE CONDUIT,abbreviation_definition,False
+86,AV,AUDIOVISUAL,abbreviation_definition,False
+86,KVA,KILOVOLT AMPERES,abbreviation_definition,False
+86,SCA,SHORT CIRCUIT AMPERES,abbreviation_definition,False
+86,AWG,AMERICAN WIRE GAUGE,abbreviation_definition,False
+86,KVAR,KILOVARS,abbreviation_definition,False
+86,SDI,SERIAL DIGITAL INTERFACE,abbreviation_definition,False
+86,BATT,BATTERY,abbreviation_definition,False
+86,KW,KILOWATT,abbreviation_definition,False
+86,SE,SERVICE ENTRANCE,abbreviation_definition,False
+86,BC,BARE COPPER,abbreviation_definition,False
+86,KWH,KILOWATT HOUR,abbreviation_definition,False
+86,SEC,SECONDARY,abbreviation_definition,False
+86,BD,BOARD,abbreviation_definition,False
+86,LCS,C-WEIGHTED SLOW SOUND,abbreviation_definition,False
+86,SES,SMOKE EVACUATION SYSTEM,abbreviation_definition,False
+86,BFC,BELOW FINISHED CEILING,abbreviation_definition,False
+86,BFG,BELOW FINISHED GRADE,abbreviation_definition,False
+86,LEQ,EQUIVALENT SOUND LEVEL,abbreviation_definition,False
+86,SIM,SIMILAR,abbreviation_definition,False
+86,BLDG,BUILDING,abbreviation_definition,False
+86,LFMC,LIQUID-TIGHT FLEX.,abbreviation_definition,False
+86,SLD,SINGLE-LINE DIAGRAM,abbreviation_definition,False
+86,BMS,BUILDING MANAGEMENT,abbreviation_definition,False
+86,SNR,SIGNAL-TO-NOISE RATIO,abbreviation_definition,False
+86,SP,SPARE,abbreviation_definition,False
+86,BPM,BEATS-PER-MINUTE,abbreviation_definition,False
+86,SPDIF,SONY PHILLIPS DIGITAL,abbreviation_definition,False
+86,LOC,LOCATE OR LOCATION,abbreviation_definition,False
+86,SPEC,SPECIFICATIONS,abbreviation_definition,False
+86,C/W,COMPLETE WITH,abbreviation_definition,False
+86,LRA,LOCKED ROTOR AMPS,abbreviation_definition,False
+86,SPKR,LOUDSPEAKER,abbreviation_definition,False
+86,CAB,CABINET,abbreviation_definition,False
+86,LT,LIGHT,abbreviation_definition,False
+86,SPL,SOUND PRESSURE LEVEL,abbreviation_definition,False
+86,CR,"CORD REEL, DEVICE VARIES",abbreviation_definition,False
+86,BASE,REFER TO DIA,abbreviation_definition,False
+86,CAT,CATEGORY CABLE,abbreviation_definition,False
+86,LTG,LIGHTING,abbreviation_definition,False
+86,SPP,SINGLE-POINT POWER,abbreviation_definition,False
+86,LTNG,LIGHTNING,abbreviation_definition,False
+86,SR,SURFACE RACEWAY,abbreviation_definition,False
+86,CATB,COMMUNITY ANTENNA,abbreviation_definition,False
+86,LU,LOUDNESS UNIT METERING,abbreviation_definition,False
+86,SS,SELECTOR SWITCH,abbreviation_definition,False
+86,BASE,REFER TO DIA,abbreviation_definition,False
+86,LUFS,LOUDNESS UNIT FULL SCALE,abbreviation_definition,False
+86,SSW,SELECTOR SWITCH,abbreviation_definition,False
+86,CATV,CABLE TELEVISION,abbreviation_definition,False
+86,LV,LOW VOLTAGE,abbreviation_definition,False
+86,STA,STATION,abbreviation_definition,False
+86,BASE,REFER TO DIA,abbreviation_definition,False
+86,CB,CIRCUIT BREAKER,abbreviation_definition,False
+86,M/C,MOMENTARY CONTACT,abbreviation_definition,False
+86,STD,STANDARD,abbreviation_definition,False
+86,CCTV,CLOSED CIRCUIT TELEVISION,abbreviation_definition,False
+86,MAC,MEDIA ACCESS CONTROL,abbreviation_definition,False
+86,STP,SHIELDED TWISTED PAIR,abbreviation_definition,False
+86,CF,CREST FACTOR,abbreviation_definition,False
+86,SURF,SURFACE MOUNTED,abbreviation_definition,False
+86,CKT,CIRCUIT,abbreviation_definition,False
+86,MAX,MAXIMUM,abbreviation_definition,False
+86,SW,SWITCH,abbreviation_definition,False
+86,TC,TIME CLOCK,abbreviation_definition,False
+86,CLG,CEILING,abbreviation_definition,False
+86,MB,MAIN BUS,abbreviation_definition,False
+86,SWBD,SWITCHBOARD,abbreviation_definition,False
+86,CMPR,COMPRESSOR,abbreviation_definition,False
+86,MC,MECHANICAL CONTRACTOR,abbreviation_definition,False
+86,SWGR,SWITCHGEAR,abbreviation_definition,False
+86,TV,FIRE ALARM CONTROL UNIT,abbreviation_definition,False
+86,CNTR,CONTRACTOR,abbreviation_definition,False
+86,MCA,MINIMUM CIRCUIT AMPS,abbreviation_definition,False
+86,SYM,SYMMETRICAL,abbreviation_definition,False
+86,CO,CONDUIT ONLY,abbreviation_definition,False
+86,MCB,MAIN CIRCUIT BREAKER,abbreviation_definition,False
+86,SYS,SYSTEM,abbreviation_definition,False
+86,CODEC,CODER-DECORDER,abbreviation_definition,False
+86,MCC,MOTOR CONTROL CENTER,abbreviation_definition,False
+86,TBB,TELECOMMUNICATIONS,abbreviation_definition,False
+86,COMB,COMBINATION,abbreviation_definition,False
+86,MCM,1000 CIRCULAR MILLS,abbreviation_definition,False
+86,FLOOR,LIGHTING CONTROL SYMBOLS,abbreviation_definition,False
+86,CONN,CONNECTION,abbreviation_definition,False
+86,MDC,MAIN DISTRIBUTION CENTER,abbreviation_definition,False
+86,TBC,TELECOMMUNICATIONS,abbreviation_definition,False
+86,CONST,CONSTRUCTION,abbreviation_definition,False
+86,MDP,MAIN DISTRIBUTION PANEL,abbreviation_definition,False
+86,CONT,CONTINUATION OR CONTINUOUS,abbreviation_definition,False
+86,MEP,"MECHANICAL, ELECTRICAL, AND",abbreviation_definition,False
+86,CONV,CONVECTOR,abbreviation_definition,False
+86,CP,CIRCULATING PUMP,abbreviation_definition,False
+86,MFR,MANUFACTURER,abbreviation_definition,False
+86,TERM,TERMINAL,abbreviation_definition,False
+86,CRT,COMPUTER TERMINAL,abbreviation_definition,False
+86,MFS,MAIN FUSED DISCONNECT,abbreviation_definition,False
+86,TL,TWIST LOCK,abbreviation_definition,False
+86,CT,CURRENT TRANSFORMER,abbreviation_definition,False
+86,TR,TAMPER RESISTANT,abbreviation_definition,False
+86,CU,COPPER,abbreviation_definition,False
+86,MH,MANHOLE,abbreviation_definition,False
+86,CV,CONSTANT VOLTAGE,abbreviation_definition,False
+86,MIC,MICROPHONE,abbreviation_definition,False
+86,TTB,TELEPHONE TERMINAL BOARD,abbreviation_definition,False
+86,DAC,DIGITAL-TO-ANALOG,abbreviation_definition,False
+86,MIN,MINIMUM,abbreviation_definition,False
+86,TTC,TELEPHONE TERMINAL CABINET,abbreviation_definition,False
+86,MISC,MISCELLANEOUS,abbreviation_definition,False
+86,TV,TELEVISION,abbreviation_definition,False
+86,DB,DECIBEL,abbreviation_definition,False
+86,MLO,MAIN LUGS ONLY,abbreviation_definition,False
+86,TVTC,TELEVISION TERMINAL,abbreviation_definition,False
+86,DBFS,DB REF. FULL SCALE,abbreviation_definition,False
+86,MMS,MANUAL MOTOR STARTER,abbreviation_definition,False
+86,TX,TRANSMITTER,abbreviation_definition,False
+86,MNF,MANUFACTURER,abbreviation_definition,False
+86,TYP,TYPICAL,abbreviation_definition,False
+86,MOA,MULTI-OUTLET ASSEMBLY,abbreviation_definition,False
+86,UC,UNDER COUNTER,abbreviation_definition,False
+86,DBV,DB REF. 1 V,abbreviation_definition,False
+86,MSBD,MAIN SWITCHBOARD,abbreviation_definition,False
+86,UE,UNDERGROUND ELECTRICAL,abbreviation_definition,False
+86,DC,DIRECT CURRENT,abbreviation_definition,False
+86,MSP,MOTOR STARTER PANELBOARD,abbreviation_definition,False
+86,UG,UNDERGROUND,abbreviation_definition,False
+86,DCP,DOMESTIC CIRCULATING PUMP,abbreviation_definition,False
+86,MSS,MOTOR STARTER SWITCH,abbreviation_definition,False
+86,UH,UNIT HEATER,abbreviation_definition,False
+86,VFD,VARIABLE FREQUENCY DRIVE,abbreviation_definition,False
+86,DED,DEDICATED,abbreviation_definition,False
+86,MTG,MOUNTING,abbreviation_definition,False
+86,UNO,UNLESS NOTED OTHERWISE,abbreviation_definition,False
+86,DEPT,DEPARTMENT,abbreviation_definition,False
+86,MTR,MOTOR,abbreviation_definition,False
+86,UPS,UNINTERRUPTED POWER,abbreviation_definition,False
+86,MTS,MANUAL TRANSFER SWITCH,abbreviation_definition,False
+86,DFA,DROP FROM ABOVE,abbreviation_definition,False
+86,DIA,DIAMETER,abbreviation_definition,False
+86,UTIL,UTILITY,abbreviation_definition,False
+86,DISC,DISCONNECT,abbreviation_definition,False
+86,N/A,NOT APPLICABLE,abbreviation_definition,False
+86,UTP,UNSHIELDED TWISTED PAIR,abbreviation_definition,False
+86,DIST,DISTRIBUTION,abbreviation_definition,False
+86,N1,NEMA 1,abbreviation_definition,False
+86,UV,ULTRAVIOLET,abbreviation_definition,False
+86,N3R,NEMA 3R,abbreviation_definition,False
+86,DPR,DAMPER,abbreviation_definition,False
+86,NAC,NOTIFICATION APPLIANCE,abbreviation_definition,False
+86,ABOVE,REFER TO DIA,abbreviation_definition,False
+86,DS,DISCONNECT SWITCH,abbreviation_definition,False
+86,NC,NORMALLY CLOSED,abbreviation_definition,False
+86,VAC,VOLTS ALTERNATING CURRENT,abbreviation_definition,False
+86,DT,DOUBLE THROW,abbreviation_definition,False
+86,NEC,NATIONAL ELECTRICAL CODE,abbreviation_definition,False
+86,VDC,VOLTS DC CURRENT,abbreviation_definition,False
+86,NEMA,NATIONAL ELECT.,abbreviation_definition,False
+86,VDT,VIDEO DISPLAY TERMINAL,abbreviation_definition,False
+86,EC,ELECTRICAL CONTRACTOR,abbreviation_definition,False
+86,EF,EXHAUST FAN,abbreviation_definition,False
+86,NFDS,NON-FUSED SAFETY,abbreviation_definition,False
+86,VFD,VARIABLE FREQUENCY DRIVE,abbreviation_definition,False
+86,EG,EMERGENCY GENERATOR,abbreviation_definition,False
+86,VI,VOLUME INDICATOR,abbreviation_definition,False
+86,ELEC,"ELECTRIC, ELECTRICAL",abbreviation_definition,False
+86,NFPA,NATIONAL FIRE PROTECTION,abbreviation_definition,False
+86,VIF,VERIFY IN FIELD,abbreviation_definition,False
+86,ELEV,ELEVATOR,abbreviation_definition,False
+86,VM,VOLT METER,abbreviation_definition,False
+86,ELU,EMERGENCY LIGHTING UNIT,abbreviation_definition,False
+86,NL,"NIGHT LIGHT, BYPASS LOCAL",abbreviation_definition,False
+86,VOL,VOLUME,abbreviation_definition,False
+86,VU,VOLUME UNIT,abbreviation_definition,False
+86,EMI,ELECTRO-MAGNETIC,abbreviation_definition,False
+86,DC,DIAGRAMS,abbreviation_definition,False
+86,NPF,NORMAL POWER FACTOR,abbreviation_definition,False
+86,EMS,ENERGY MANAGEMENT SYSTEM,abbreviation_definition,False
+86,NTS,NOT TO SCALE,abbreviation_definition,False
+86,EMT,ELECTRICAL METALLIC TUBING,abbreviation_definition,False
+86,NVR,NETWORK VIDEO RECORDER,abbreviation_definition,False
+86,WG,WIRE GUARD,abbreviation_definition,False
+86,OC,ON CENTER,abbreviation_definition,False
+86,WH,WATTHOUR METER,abbreviation_definition,False
+86,EP,ELECTRIC PNEUMATIC,abbreviation_definition,False
+86,OH,OVERHEAD,abbreviation_definition,False
+86,EQUIP,EQUIPMENT,abbreviation_definition,False
+86,OL,OVERLOADS,abbreviation_definition,False
+86,XFMR,TRANSFORMER,abbreviation_definition,False
+86,ER,EXISTING TO BE RELOCATED,abbreviation_definition,False
+86,ES,SOURCE VOLTAGE,abbreviation_definition,False
+86,OSI,OPEN SYSTEM INTEGRATION,abbreviation_definition,False
+86,XFR,TRANSFER,abbreviation_definition,False
+86,EWC,ELECTRIC WATER COOLER,abbreviation_definition,False
+86,PA,PASCAL,abbreviation_definition,False
+86,XL,X-CONNECTOR LOCKING,abbreviation_definition,False
+86,FA,FIRE ALARM,abbreviation_definition,False
+86,PB,PUSHBUTTON,abbreviation_definition,False
+86,XLR,X-CONNECTOR LOCKING,abbreviation_definition,False
+86,FABP,FIRE ALARM BOOSTER PANEL,abbreviation_definition,False
+86,PBB,PRIMARY BONDING BUSBAR,abbreviation_definition,False
+86,FACP,FIRE ALARM CONTROL PANEL,abbreviation_definition,False
+86,PC,PLUMBING CONTRACTOR,abbreviation_definition,False
+86,XP,EXPLOSION PROOF,abbreviation_definition,False
+86,FC,FOOT CANDLE,abbreviation_definition,False
+86,PCM,PULSE CODE MODULATION,abbreviation_definition,False
+86,XR,EXISTING TO BE REMOVED,abbreviation_definition,False
+86,FCU,FAN COIL UNIT,abbreviation_definition,False
+86,PDU,POWER DISTRIBUTION UNIT,abbreviation_definition,False
+86,FIR,FINITE IMPULSE RESPONSE,abbreviation_definition,False
+86,PE,PNEUMATIC ELECTRIC,abbreviation_definition,False
+86,PED,PEDESTAL,abbreviation_definition,False
+86,FIXT,FIXTURE,abbreviation_definition,False
+86,PF,POWER FACTOR,abbreviation_definition,False
+86,FLR,FLOOR,abbreviation_definition,False
+86,PFR,PHASE FAILURE RELAY,abbreviation_definition,False
+86,FLUOR,FLUORESCENT,abbreviation_definition,False
+86,PIV,POST INDICATING VALVE,abbreviation_definition,False
+86,FMC,FLEXIBLE METAL CONDUIT,abbreviation_definition,False
+86,PLEN,PLENUM,abbreviation_definition,False
+86,FUDS,FUSE SAFETY DISCONNECT,abbreviation_definition,False
+86,POC,POINT OF CONNECTION,abbreviation_definition,False
+86,ANGLE,R = RECEIVER,abbreviation_definition,False
+86,POE,POWER OVER ETHERNET,abbreviation_definition,False
+86,GA,GAUGE,abbreviation_definition,False
+86,POS,POINT OF SALE,abbreviation_definition,False
+86,GAL,GALLON,abbreviation_definition,False
+86,PP,POWER POLE,abbreviation_definition,False
+86,GALV,GALVANIZED,abbreviation_definition,False
+86,PPM,PEAK PROGRAM METER,abbreviation_definition,False
+86,XX,AS NOTED,abbreviation_definition,False
+86,GC,GENERAL CONTRACTOR,abbreviation_definition,False
+86,PAIR,"', FT",abbreviation_definition,False
+86,PRI,PRIMARY,abbreviation_definition,False
+86,GEN,GENERATOR,abbreviation_definition,False
+86,PROJ,PROJECTION,abbreviation_definition,False
+86,GFCI,GROUND FAULT CURRENT,abbreviation_definition,False
+86,PRV,POWER ROOF VENTILATOR,abbreviation_definition,False
+86,PSI,POUNDS-PER-SQUARE-INCH,abbreviation_definition,False
+86,GFI,GROUND FAULT INTERRUPTER,abbreviation_definition,False
+86,PT,POTENTIAL TRANSFORMER,abbreviation_definition,False
+86,GFP,GROUND FAULT PROTECTOR,abbreviation_definition,False
+86,PTP,POINT TO POINT,abbreviation_definition,False
+86,GND,GROUND,abbreviation_definition,False
+86,PTZ,"PAN, TILT, AND ZOOM",abbreviation_definition,False
+86,E001,ELECTRICAL TITLE SHEET,abbreviation_definition,False
+86,E002,"ELECTRICAL NOTES, LEGENDS, & SCHEDULES",abbreviation_definition,False
+86,E003,"ELECTRICAL NOTES, LEGENDS, & SCHEDULES",abbreviation_definition,False
+86,E111,ELECTRICAL SITE PLAN,abbreviation_definition,False
+86,E201,ELECTRICAL SITE DIAGRAMS,abbreviation_definition,False
+86,EL110,LIGHTING PLAN,abbreviation_definition,False
+86,EL210,LIGHTING DIAGRAMS,abbreviation_definition,False
+86,EL211,LIGHTING DIAGRAMS,abbreviation_definition,False
+86,EP111,ROOF POWER PLAN,abbreviation_definition,False
+86,EP210,POWER DIAGRAMS,abbreviation_definition,False
+86,EP211,POWER DIAGRAMS,abbreviation_definition,False
+86,EP212,POWER DIAGRAMS,abbreviation_definition,False
+86,EP310,PANELBOARD SCHEDULES,abbreviation_definition,False
+86,EP410,ELECTRICAL ONE-LINE DIAGRAM,abbreviation_definition,False
+86,ES112,LEVEL 1 - SYSTEM PLAN,abbreviation_definition,False
+86,ES115,SYSTEM DIAGRAMS,abbreviation_definition,False
+86,ES116,SYSTEM DIAGRAMS,abbreviation_definition,False
+86,TA001,"AUDIOVISUAL NOTES, LEGENDS, & SCHEDULES",abbreviation_definition,False
+86,TA112,LEVEL 1 - AUDIOVISUAL FLOOR PLAN,abbreviation_definition,False
+86,TA122,LEVEL 1 - AUDIOVISUAL RCP,abbreviation_definition,False
+86,TA701,AUDIOVISUAL DIAGRAMS,abbreviation_definition,False
+86,TI112,LEVEL 1 - INTERCOM PLAN,abbreviation_definition,False
+88,DS,INTERIOR DAYLIGHT SENSOR,abbreviation_definition,False
+88,MS,EXTERIOR MOTION SENSOR,abbreviation_definition,False
+88,DP,SCHEDULE NOTES,abbreviation_definition,False
+88,TC,ANALOG ASTRONOMICAL TIMECLOCK,abbreviation_definition,False
+88,ELV,ELECTRONIC LOW VOLTAGE,abbreviation_definition,False
+88,TOD,TIME OF DAY - SOFTWARE BASED,abbreviation_definition,False
+88,MLV,MAGNETIC LOW VOLTAGE,abbreviation_definition,False
+88,LWS,LOCAL WALLSTATION,abbreviation_definition,False
+88,DA,DALI DIMMING,abbreviation_definition,False
+88,PACK,LUMENS,abbreviation_definition,False
+88,RELAY,POWER,abbreviation_definition,False
+88,SPACE,CONTROL,abbreviation_definition,False
+88,H1-3,CORRIDOR 1109,abbreviation_definition,False
+88,LC1,0-10V,abbreviation_definition,False
+88,H1-1,OUTDOOR WALLPACKS,abbreviation_definition,False
+88,LC1,0-10V,abbreviation_definition,False
+88,H1-3,ENTRY VESTIBULE 1100,abbreviation_definition,False
+88,LC1,0-10V,abbreviation_definition,False
+88,H1-3,CORRIDOR 1109 EM,abbreviation_definition,False
+88,LC1,0-10V,abbreviation_definition,False
+88,H1-6,VESTIBULE 1108,abbreviation_definition,False
+88,LC1,0-10V,abbreviation_definition,False
+88,L4HDE,RECESSED,abbreviation_definition,False
+88,H1-1,<varies>,abbreviation_definition,False
+88,H1-3,DISPLAY CASE,abbreviation_definition,False
+88,LC1,0-10V,abbreviation_definition,False
+88,L8MDOE,RECESSED,abbreviation_definition,False
+88,LLP3,RECESSED,abbreviation_definition,False
+88,LLP3E,RECESSED,abbreviation_definition,False
+88,LR1H,RECESSED,abbreviation_definition,False
+88,OLDHE,RECESSED,abbreviation_definition,False
+88,WALL,Yes,abbreviation_definition,False
+88,S80CE,RECESSED,abbreviation_definition,False
+88,SL2C,SUSPENDED,abbreviation_definition,False
+88,SL2CE,SUSPENDED,abbreviation_definition,False
+88,X1,UNIVERSAL,abbreviation_definition,False
+88,PNG6,277 V,abbreviation_definition,False
+88,OCPD,CIRCUIT INFORMATION,abbreviation_definition,False
+88,EM,PHASE CONDUCTORS,abbreviation_definition,False
+88,MOTOR,APPARENT,abbreviation_definition,False
+88,REAL,INTERLOCK,abbreviation_definition,False
+88,LABEL,INSTANCE,abbreviation_definition,False
+88,MCA,POWER,abbreviation_definition,False
+88,ID,SEPARATOR,abbreviation_definition,False

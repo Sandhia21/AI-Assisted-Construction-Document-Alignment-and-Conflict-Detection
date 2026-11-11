@@ -1,0 +1,109 @@
+Drawing ID,Specification ID,Drawing Material,Specification Material,Drawing Requirement,Specification Requirement,Drawing Evidence,Specification Evidence,Drawing Location,Specification Location,Similarity,Review Status
+FIND-DRW-2-6,AUTO-00015,insulation,Polyisocyanurate (ISO) Board Insulation,(E) EXISTING EA EACH EIFS EXTERIOR INSULATION SYSTEM EJ EXPANSION JOINT ELEC ELECTRICAL ELEV ELEVATION EQ EQUAL EQUIP EQUIPMENT EVAP EVAPORATIVE EX / EXIST EXISTING EXP EXPANSION EXT EXTERIOR EWC ELECTRIC WATER COOLER,"Cavity walls, exterior insulation above grade and furred CMU walls","(E)
+EXISTING
+EA
+EACH
+EIFS
+EXTERIOR INSULATION SYSTEM
+EJ
+EXPANSION JOINT
+ELEC
+ELECTRICAL
+ELEV
+ELEVATION
+EQ
+EQUAL
+EQUIP
+EQUIPMENT
+EVAP
+EVAPORATIVE
+EX / EXIST
+EXISTING
+EXP
+EXPANSION
+EXT
+EXTERIOR
+EWC
+ELECTRIC WATER COOLER
+","1. Locations: Cavity walls, exterior insulation above grade and furred CMU walls","Page 2, Box (140.4, 693.2, 318.9, 834.9)",PDF Page 4,0.0636,HUMAN_REVIEW_REQUIRED
+FIND-DRW-2-6,AUTO-00027,insulation,Polyisocyanurate (ISO) Board Insulation,(E) EXISTING EA EACH EIFS EXTERIOR INSULATION SYSTEM EJ EXPANSION JOINT ELEC ELECTRICAL ELEV ELEVATION EQ EQUAL EQUIP EQUIPMENT EVAP EVAPORATIVE EX / EXIST EXISTING EXP EXPANSION EXT EXTERIOR EWC ELECTRIC WATER COOLER,Comply with fire resistance requirements indicated on drawings as part of an exterior non-load-bearing exterior wall assembly when tested in accordance with NFPA 285.,"(E)
+EXISTING
+EA
+EACH
+EIFS
+EXTERIOR INSULATION SYSTEM
+EJ
+EXPANSION JOINT
+ELEC
+ELECTRICAL
+ELEV
+ELEVATION
+EQ
+EQUAL
+EQUIP
+EQUIPMENT
+EVAP
+EVAPORATIVE
+EX / EXIST
+EXISTING
+EXP
+EXPANSION
+EXT
+EXTERIOR
+EWC
+ELECTRIC WATER COOLER
+",6. Comply with fire resistance requirements indicated on drawings as part of an exterior non-load-bearing exterior wall assembly when tested in accordance with NFPA 285.,"Page 2, Box (140.4, 693.2, 318.9, 834.9)",PDF Page 4,0.0568,HUMAN_REVIEW_REQUIRED
+FIND-DRW-2-6,AUTO-00007,insulation,Extruded Polystyrene (XPS) Board Insulation,(E) EXISTING EA EACH EIFS EXTERIOR INSULATION SYSTEM EJ EXPANSION JOINT ELEC ELECTRICAL ELEV ELEVATION EQ EQUAL EQUIP EQUIPMENT EVAP EVAPORATIVE EX / EXIST EXISTING EXP EXPANSION EXT EXTERIOR EWC ELECTRIC WATER COOLER,Complies with fire resistance requirements indicated on drawings as part of an exterior non-load-bearing exterior wall assembly when tested in accordance with NFPA 285.,"(E)
+EXISTING
+EA
+EACH
+EIFS
+EXTERIOR INSULATION SYSTEM
+EJ
+EXPANSION JOINT
+ELEC
+ELECTRICAL
+ELEV
+ELEVATION
+EQ
+EQUAL
+EQUIP
+EQUIPMENT
+EVAP
+EVAPORATIVE
+EX / EXIST
+EXISTING
+EXP
+EXPANSION
+EXT
+EXTERIOR
+EWC
+ELECTRIC WATER COOLER
+",6. Complies with fire resistance requirements indicated on drawings as part of an exterior non-load-bearing exterior wall assembly when tested in accordance with NFPA 285.,"Page 2, Box (140.4, 693.2, 318.9, 834.9)",PDF Page 3,0.0552,HUMAN_REVIEW_REQUIRED
+FIND-DRW-2-10,AUTO-00066,insul,Caulking Compound,ID INSIDE DIAMETER ICF INSULATED CONCRETE FORM IN INCH INCL INCLUDE,Material approved by manufacturer of safing insulation for sealing joint between foil backing of safing insulation and edge of concrete floor slab against penetration of smoke.,"ID
+INSIDE DIAMETER
+ICF
+INSULATED CONCRETE FORM
+IN
+INCH
+INCL
+INCLUDE
+",B. Caulking Compound: Material approved by manufacturer of safing insulation for sealing joint between foil backing of safing insulation and edge of concrete floor slab against penetration of smoke.,"Page 2, Box (140.4, 1180.0, 310.3, 1222.2)",PDF Page 5,0.0513,HUMAN_REVIEW_REQUIRED
+FIND-DRW-2-10,AUTO-00098,insul,Available Products,ID INSIDE DIAMETER ICF INSULATED CONCRETE FORM IN INCH INCL INCLUDE,"TACTOO Insul-Hangers; AGM Industries, Inc","ID
+INSIDE DIAMETER
+ICF
+INSULATED CONCRETE FORM
+IN
+INCH
+INCL
+INCLUDE
+","a. TACTOO Insul-Hangers; AGM Industries, Inc","Page 2, Box (140.4, 1180.0, 310.3, 1222.2)",PDF Page 7,0.0489,HUMAN_REVIEW_REQUIRED
+FIND-DRW-2-10,AUTO-00028,insul,Polyisocyanurate (ISO) Board Insulation,ID INSIDE DIAMETER ICF INSULATED CONCRETE FORM IN INCH INCL INCLUDE,48 inch by 96 inch.,"ID
+INSIDE DIAMETER
+ICF
+INSULATED CONCRETE FORM
+IN
+INCH
+INCL
+INCLUDE
+",7. Board Size: 48 inch by 96 inch.,"Page 2, Box (140.4, 1180.0, 310.3, 1222.2)",PDF Page 4,0.0482,HUMAN_REVIEW_REQUIRED

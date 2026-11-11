@@ -1,0 +1,37 @@
+node_modules/
+dist/
+
+# Python environments and generated caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+
+# Local review exports/backups (do not commit browser review data)
+local-review-backups/
+*-review-backup*.json
+*.review-backup*.json
+*.local-backup.json
+
+# Editor, operating-system, and test output
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+coverage/
+npm-debug.log*
