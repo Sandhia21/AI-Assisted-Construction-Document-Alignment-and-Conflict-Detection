@@ -6,7 +6,7 @@ Human-review interface for comparing construction drawing requirements with spec
 
 The React/Vite dashboard is implemented for reviewing the supplied team datasets. The current prepared data contains 157 main candidate pairs from `RO_Final_Engine_Results.xlsx` / `Candidate Decisions`, all with the machine assessment `INSUFFICIENT_EVIDENCE`, and six grouped simplified findings covering nine comparisons. Human decisions start pending; machine assessments are not reviewer decisions.
 
-The latest local automated check reports 26 passing tests. Browser screenshots were supplied by the project owner and are user-reported visual evidence; they were not captured or independently exercised by this documentation task. There is no confirmed live deployment.
+The latest local automated check reports 27 passing tests. Dashboard screenshots were supplied by the project owner; interactive browser checks have not been independently run. There is no confirmed live deployment.
 
 ### Contributions
 
@@ -16,10 +16,10 @@ The latest local automated check reports 26 passing tests. Browser screenshots w
 ### Implemented features
 
 - Main candidate-pair and simplified grouped-finding datasets remain separate and retain source provenance.
-- Drawing evidence, delivered crop images, missing-image states, source text, and machine assessments are displayed separately from saved human labels.
+- Drawing evidence, delivered crop images, missing-image states, source text, and machine assessments are displayed separately from saved human labels. The detail view also exposes mapped drawing-source metadata and expands uniquely verified specification context; absent source fields and crops remain explicitly unavailable.
 - Review decisions support confirmed conflict, not a conflict, duplicate, and needs clarification, with validation for required fields and contradictory labels.
 - Dataset/version-scoped reviews and drafts are stored in this browser's local storage. Review history is retained; CSV exports and JSON backup/restore are available.
-- Search, human-status, engine-assessment and image-availability filters, pagination, a glossary, source diagnostics and coverage report are available.
+- Search, human-status, engine-assessment and image-availability filters, pagination, source diagnostics and a coverage report are available. The abbreviation glossary is not shown in the reviewer interface.
 
 ## Run, test, and build
 

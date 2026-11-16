@@ -6,6 +6,9 @@ import {
   createLegacyReviewKey,
   formatMachineReason,
   getDrawingSheet,
+  getDrawingSourceRecord,
+  getDrawingSourceRecords,
+  getItemDescription,
   matchExtractionSourceContext,
   toCsv,
   validateReview,
@@ -92,6 +95,42 @@ test("legacy review keys are dataset- and version-scoped", () => {
     createLegacyReviewKey(record, "legacy-matches", "another-version"),
     first,
   );
+});
+
+test("item descriptions use supplied source text and disclose when no description exists", () => {
+  assert.equal(
+    getItemDescription({ drawingRequirement: "R-35 ROOF RIGID INSULATION BOARD SYSTEM," }),
+    "R-35 ROOF RIGID INSULATION BOARD SYSTEM,",
+  );
+  assert.equal(
+    getItemDescription({
+      raw: { "Item Description": "Roof insulation assembly" },
+      drawingRequirement: "Other source text",
+    }),
+    "Roof insulation assembly",
+  );
+  assert.equal(getItemDescription({ property: "   " }), "Item description not supplied in source data.");
+});
+
+test("drawing source details use exact drawing IDs and preserve mapped record identity", () => {
+  const sourceRecord = {
+    ID: "D-1",
+    "Drawing Sheet": "A101",
+    "Entity ID/Tag": "169",
+    recordIdentity: "record-identity",
+  };
+  const row = {
+    drawingIds: ["D-1", "D-2"],
+    sourceRecords: [],
+  };
+  const records = {
+    "D-1": { ID: "D-1", sourceRecords: [sourceRecord] },
+    "D-2": { ID: "different-id", "Drawing Sheet": "A999" },
+  };
+
+  assert.equal(getDrawingSourceRecord(row, "D-1", records), sourceRecord);
+  assert.deepEqual(getDrawingSourceRecords(row, records), [sourceRecord]);
+  assert.equal(getDrawingSheet(row, records), "A101");
 });
 
 test("confirmed conflict requires identity, affirmative labels and cited support", () => {

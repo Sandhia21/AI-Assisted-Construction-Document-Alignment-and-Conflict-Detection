@@ -7,6 +7,9 @@ import {
   createLegacyReviewKey,
   formatMachineReason,
   getDrawingSheet,
+  getDrawingSourceRecord,
+  getDrawingSourceRecords,
+  getItemDescription,
   toCsv,
   validateReview,
   validateReviewBackup,
@@ -155,10 +158,6 @@ function sourceStatus(row, drawingRecords) {
   return "no-reference";
 }
 
-function selectDrawingSource(row, id, drawingRecords) {
-  return row.sourceRecords?.find((item) => item.ID === id) ?? drawingRecords[id] ?? null;
-}
-
 function SourceQuote({ children }) {
   return (
     <blockquote className="source-quote">
@@ -175,7 +174,7 @@ function EvidenceImages({ row, drawingRecords, onZoom }) {
   return (
     <div className="crop-stack">
       {row.drawingIds.map((id) => {
-        const source = selectDrawingSource(row, id, drawingRecords);
+        const source = getDrawingSourceRecord(row, id, drawingRecords);
         const status = source?.imageStatus ?? "no-reference";
         const path = source?.imageUrl;
         const page = source?.["PDF Page"] || source?.["Drawing Page"] || row.drawingPage;
@@ -250,14 +249,11 @@ function App() {
   const [drawingRecords, setDrawingRecords] = useState({});
   const [coverageRecords, setCoverageRecords] = useState([]);
   const [coverageError, setCoverageError] = useState("");
-  const [textBlocks, setTextBlocks] = useState([]);
-  const [glossaryContextError, setGlossaryContextError] = useState("");
   const [extractionBlocks, setExtractionBlocks] = useState([]);
   const [textBlockError, setTextBlockError] = useState("");
   const [textBlockFingerprint, setTextBlockFingerprint] = useState("");
   const [textBlockFilename, setTextBlockFilename] = useState("");
   const [diagnostics, setDiagnostics] = useState(null);
-  const [glossary, setGlossary] = useState([]);
   const [loadError, setLoadError] = useState("");
   const [preparedAt, setPreparedAt] = useState("");
   const [datasetId, setDatasetId] = useState("main-engine");
@@ -267,8 +263,6 @@ function App() {
   const [humanFilter, setHumanFilter] = useState("all");
   const [assessmentFilter, setAssessmentFilter] = useState("all");
   const [evidenceFilter, setEvidenceFilter] = useState("all");
-  const [glossarySearch, setGlossarySearch] = useState("");
-  const [selectedAbbreviation, setSelectedAbbreviation] = useState("");
   const [page, setPage] = useState(0);
   const [selectedId, setSelectedId] = useState("");
   const [form, setForm] = useState(reviewFormFrom());
@@ -283,7 +277,7 @@ function App() {
     let active = true;
     async function loadSources() {
       try {
-        const [datasetResponse, evidenceResponse, legacyMatches, terms, blocksResult, coverageResult, extractedResult] = await Promise.all([
+        const [datasetResponse, evidenceResponse, legacyMatches, terms, coverageResult, extractedResult] = await Promise.all([
           fetch(`${import.meta.env.BASE_URL}data/review-datasets.json`),
           fetch(`${import.meta.env.BASE_URL}data/drawing-evidence.json`),
           fetchCsv(
@@ -296,14 +290,6 @@ function App() {
             SOURCES.glossary.mappings,
             SOURCES.glossary.keyFields,
           ),
-          fetchCsv(
-            `${import.meta.env.BASE_URL}${encodeURIComponent(OPTIONAL_SOURCES.textBlocks.file)}`,
-            OPTIONAL_SOURCES.textBlocks.mappings,
-            OPTIONAL_SOURCES.textBlocks.keyFields,
-          ).then((records) => ({ records, error: "" })).catch((error) => {
-            console.error("Could not load optional drawing text blocks.", error);
-            return { records: [], error: error.message };
-          }),
           fetch(`${import.meta.env.BASE_URL}data/coverage-report.json`)
             .then(async (response) => {
               if (!response.ok) throw new Error(`Could not load coverage report (HTTP ${response.status}).`);
@@ -339,9 +325,6 @@ function App() {
         setDatasets([...prepared.datasets, legacyDataset]);
         setDrawingRecords(evidence.byId ?? {});
         setDiagnostics({ prepared: prepared.diagnostics, evidence });
-        setGlossary(terms);
-        setTextBlocks(blocksResult.records);
-        setGlossaryContextError(blocksResult.error);
         setExtractionBlocks(extractedResult.records);
         setTextBlockFingerprint(extractedResult.fingerprint);
         setTextBlockFilename(extractedResult.filename);
@@ -463,6 +446,9 @@ function App() {
   const selectedSourceContext = selectedRow && extractionBlocks.length
     ? extractionContextMatcher(selectedRow)
     : null;
+  const selectedDrawingSourceRecords = selectedRow
+    ? getDrawingSourceRecords(selectedRow, drawingRecords)
+    : [];
   const counts = {
     pending: rows.filter((row) => !savedReviews[row.reviewKey]).length,
     confirmed: rows.filter((row) => savedReviews[row.reviewKey]?.decision === "confirmed").length,
@@ -710,19 +696,6 @@ function App() {
     }
   }
 
-  const glossaryRows = glossary.filter((row) =>
-    [row.abbrev, row.expansion, row.pdf_page_index, row.entity_type]
-      .join(" ").toLowerCase().includes(glossarySearch.trim().toLowerCase()),
-  );
-  const selectedAbbreviationEntry = glossary.find((row) => row._recordKey === selectedAbbreviation);
-  const glossaryContext = selectedAbbreviationEntry
-    ? textBlocks.filter((block) => {
-        if (block.pdf_page_index !== selectedAbbreviationEntry.pdf_page_index) return false;
-        const escaped = String(selectedAbbreviationEntry.abbrev).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        return new RegExp(`(^|[^A-Z0-9])${escaped}(?![A-Z0-9])`, "i").test(block.text ?? "");
-      })
-    : [];
-
   return (
     <main className="app-shell review-shell">
       <header className="topbar">
@@ -783,7 +756,6 @@ function App() {
 
           <nav aria-label="Dashboard sections" className="tab-row review-tabs">
             <button aria-pressed={activeTab === "queue"} className={activeTab === "queue" ? "tab active" : "tab"} onClick={() => setActiveTab("queue")} type="button">Review queue <span>{rows.length}</span></button>
-            <button aria-pressed={activeTab === "glossary"} className={activeTab === "glossary" ? "tab active" : "tab"} onClick={() => setActiveTab("glossary")} type="button">Abbreviation glossary <span>{glossary.length}</span></button>
             <button aria-pressed={activeTab === "coverage"} className={activeTab === "coverage" ? "tab active" : "tab"} onClick={() => setActiveTab("coverage")} type="button">Coverage <span>{coverageRecords.length || "—"}</span></button>
             <span className="tab-spacer" />
             <span className="data-status">Source run date: {display(dataset.provenance?.sourceRunDate)} · Prepared/imported: {display(preparedAt)}</span>
@@ -794,6 +766,11 @@ function App() {
               {!selectedRow && (
                 <>
               {dataset.id === "legacy-matches" && <aside className="review-warning"><strong>Legacy namespace warning.</strong> AUTO IDs in this snapshot are not compatible with automatic_requirements.csv. The displayed requirement and evidence remain the legacy row’s original text; no specification join is performed.</aside>}
+              {rows.length > 0 && rows.every((row) => row.assessment === "INSUFFICIENT_EVIDENCE") && (
+                <aside className="review-warning assessment-limitation" role="status">
+                  The selected source reports INSUFFICIENT_EVIDENCE for all {rows.length} records. These are machine results, not human decisions or confirmed conflicts. This dashboard preserves the source assessment and does not infer a conflict; request updated assessment output from the engine owners before relying on automated triage.
+                </aside>
+              )}
               <section aria-labelledby="queue-title" className="panel queue-panel">
                 <div className="panel-heading">
                   <div><p className="eyebrow">Estimator-owned decisions</p><h3 id="queue-title">{dataset.label}</h3></div>
@@ -807,11 +784,11 @@ function App() {
                 </div>
                 <div className="table-scroll">
                   <table className="match-table review-table">
-                    <thead><tr><th>Finding / source IDs</th><th>Drawing evidence</th><th>Specification evidence</th><th>Automated assessment</th><th>Human review</th><th>Image</th><th>Action</th></tr></thead>
+                    <thead><tr><th>Item Description</th><th>Drawing evidence</th><th>Specification evidence</th><th>Automated assessment</th><th>Human review</th><th>Image</th><th>Action</th></tr></thead>
                     <tbody>
                       {visibleRows.map((row) => (
                         <tr className={selectedId === row.reviewKey ? "selected-row" : ""} key={row.reviewKey}>
-                          <td className="id-cell"><strong>{row.sourceIdentity || row.drawingIds.join("; ")}</strong><span>{row.drawingIds.join("; ") || "No drawing ID"} ↔ {row.specificationIds.join("; ") || "No specification ID"}</span><small>{row.property || row.provenance?.sourceFile}</small></td>
+                          <td className="item-description-cell"><p title={getItemDescription(row)}>{getItemDescription(row)}</p>{row.property && <small>Property: {row.property}</small>}<small>Finding {row.sourceIdentity || "not supplied"} · {row.drawingIds.join("; ") || "No drawing ID"} ↔ {row.specificationIds.join("; ") || "No specification ID"}</small></td>
                           <td>{row.drawingMaterial?.trim() && <strong>{row.drawingMaterial}</strong>}<p title={row.drawingRequirement}>{display(row.drawingRequirement)}</p><small>{getDrawingSheet(row, drawingRecords) ? `Sheet ${getDrawingSheet(row, drawingRecords)} · ` : ""}Page {display(row.drawingPage)}</small></td>
                           <td>{row.specificationMaterial?.trim() && <strong>{row.specificationMaterial}</strong>}<p title={row.specificationRequirement}>{display(row.specificationRequirement)}</p><small>{row.specificationSection ? `Section ${row.specificationSection} · ` : ""}Page {display(row.specificationPage)}</small></td>
                           <td><span className="classification-pill">{display(row.assessment)}</span><p>{display(formatMachineReason(row.reason), "No machine rationale supplied.")}</p>{row.reason && <details className="machine-reason-details"><summary>Original machine reason</summary><code>{row.reason}</code></details>}</td>
@@ -871,6 +848,7 @@ function App() {
                     <span>Finding {selectedIndex + 1} of {filteredRows.length} · current filters retained</span>
                     <button className="button button-secondary" disabled={selectedIndex < 0 || selectedIndex >= filteredRows.length - 1} onClick={() => setSelectedId(filteredRows[selectedIndex + 1]?.reviewKey ?? "")} type="button">Next finding</button>
                   </div>
+                  <p className="evidence-availability-note" role="status">Source text is shown in full below. Fields and drawing crops are only displayed when supplied by the selected dataset and delivered archive; missing information is not inferred.</p>
 
                   <div className="evidence-grid">
                     <article className="panel evidence-panel">
@@ -886,7 +864,32 @@ function App() {
                       <h5 className="quote-label">Original drawing requirement</h5><SourceQuote>{selectedRow.drawingRequirement}</SourceQuote>
                       <h5 className="quote-label">Original extracted drawing source text</h5><SourceQuote>{selectedRow.drawingSourceText}</SourceQuote>
                       <h5 className="quote-label">Evidence crops</h5><EvidenceImages drawingRecords={drawingRecords} onZoom={setZoomImage} row={selectedRow} />
-                      {selectedRow.sourceRecords?.length > 0 && <details className="source-record-details"><summary>All associated drawing source records ({selectedRow.sourceRecords.length})</summary>{selectedRow.sourceRecords.map((record) => <article key={record.ID}><h5>{record.ID} · Sheet {display(record["Drawing Sheet"])} · PDF page {display(record["PDF Page"])}</h5><SourceQuote>{record["Source Text"] || record.Requirement}</SourceQuote></article>)}</details>}
+                      {selectedDrawingSourceRecords.length > 0 && <details className="source-record-details" open><summary>Mapped drawing source records ({selectedDrawingSourceRecords.length})</summary>{selectedDrawingSourceRecords.map((record) => {
+                        const coordinates = ["x0", "y0", "x1", "y1"]
+                          .map((key) => record[key] ? `${key} ${record[key]}` : "")
+                          .filter(Boolean)
+                          .join(" · ");
+                        const fields = [
+                          ["Category", record.Category],
+                          ["Topic / property", record["Topic / Property"]],
+                          ["Conditions", record.Conditions],
+                          ["Source type", record["Source Type"]],
+                          ["Entity type", record["Entity Type"]],
+                          ["Entity ID / tag", record["Entity ID/Tag"]],
+                          ["Source coordinates", coordinates],
+                          ["Source record identity", record.recordIdentity],
+                          ["Crop generation status", record["Crop Status"]],
+                          ["Crop delivery status", record.imageStatus],
+                          ["Crop image path", record["Crop Image Path"]],
+                        ].filter(([, value]) => String(value ?? "").trim());
+                        return (
+                          <article key={record.ID}>
+                            <h5>{record.ID} · Sheet {display(record["Drawing Sheet"])} · PDF page {display(record["PDF Page"])}</h5>
+                            <dl className="evidence-list">{fields.map(([label, value]) => <div className="evidence-value" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+                            <h5>Mapped source-record text</h5><SourceQuote>{record["Source Text"] || record.Requirement}</SourceQuote>
+                          </article>
+                        );
+                      })}</details>}
                     </article>
                     <article className="panel evidence-panel">
                       <div className="evidence-heading"><span className="evidence-indicator specification-indicator" /><div><p className="eyebrow">Source evidence</p><h4>Specification</h4></div></div>
@@ -900,7 +903,8 @@ function App() {
                       </dl>
                       <h5 className="quote-label">Original specification requirement</h5><SourceQuote>{selectedRow.specificationRequirement}</SourceQuote>
                       <h5 className="quote-label">Original specification source text</h5><SourceQuote>{selectedRow.specificationSourceText}</SourceQuote>
-                      <details className="source-context-details">
+                      <p className="context-match-status" role="status">{selectedSourceContext?.status === "verified" ? "Unique specification source context is expanded below." : `Structured specification context unavailable: ${selectedSourceContext?.reason ?? "matching extracted blocks were not loaded."}`}</p>
+                      <details className="source-context-details" open={selectedSourceContext?.status === "verified"}>
                         <summary>Extracted specification source context</summary>
                         {!extractionBlocks.length ? (
                           <p className="context-unavailable">Context unavailable. Upload the matching extracted_blocks.csv in Source and import diagnostics. Extraction text is cleaned; it is not untouched PDF text.</p>
@@ -967,7 +971,7 @@ function App() {
           ) : activeTab === "coverage" ? (
             <section className="panel coverage-panel">
               <div className="panel-heading"><div><p className="eyebrow">Source drawing coverage</p><h3>Coverage report</h3></div><span className="record-count">{coverageRecords.length} records</span></div>
-              <p className="coverage-intro">Coverage and extraction diagnostics only. These rows are not findings, matches, or human conflict decisions.</p>
+              <p className="coverage-intro">Coverage and extraction diagnostics only. These rows are not findings, matches, or human conflict decisions. “Not supplied” means the coverage export has no value for that field; values are not inferred.{coverageRecords.length > 0 && <> Missing sheet IDs: {coverageRecords.filter((row) => !String(row["Sheet ID"] ?? "").trim()).length}; missing sheet titles: {coverageRecords.filter((row) => !String(row["Sheet Title"] ?? "").trim()).length}; missing quality flags: {coverageRecords.filter((row) => !String(row["Quality Flags"] ?? "").trim()).length}.</>}</p>
               {coverageError ? <p className="review-alert" role="alert">{coverageError}</p> : (
                 <>
                   <label className="search-control coverage-search"><span className="sr-only">Search coverage report</span><input onChange={(event) => setCoverageSearch(event.target.value)} placeholder="Search sheets, page types, flags…" type="search" value={coverageSearch} /></label>
@@ -978,32 +982,7 @@ function App() {
                 </>
               )}
             </section>
-          ) : (
-            <section className="glossary-layout">
-              <section className="panel glossary-panel">
-                <div className="panel-heading"><div><p className="eyebrow">Original team glossary CSV</p><h3>Abbreviations</h3></div><span className="record-count">{glossaryRows.length} entries</span></div>
-                <label className="search-control glossary-search"><span className="sr-only">Search abbreviations</span><input onChange={(event) => setGlossarySearch(event.target.value)} placeholder="Search abbreviation, definition, page…" type="search" value={glossarySearch} /></label>
-                <div className="glossary-list">{glossaryRows.map((entry) => <button aria-pressed={selectedAbbreviation === entry._recordKey} className={`glossary-item ${selectedAbbreviation === entry._recordKey ? "selected" : ""}`} key={entry._recordKey} onClick={() => setSelectedAbbreviation(entry._recordKey)} type="button"><strong>{entry.abbrev}</strong><span>{entry.expansion}</span><small>PDF page {display(entry.pdf_page_index)}</small></button>)}{glossaryRows.length === 0 && <p className="empty-state">No glossary entries match this search.</p>}</div>
-              </section>
-              <aside className="panel glossary-detail">
-                <p className="eyebrow">Original drawing context</p>
-                {selectedAbbreviationEntry ? (
-                  <>
-                    <h3>{selectedAbbreviationEntry.abbrev}</h3>
-                    <p className="glossary-expansion">{selectedAbbreviationEntry.expansion}</p>
-                    <dl className="evidence-list">
-                      <div className="evidence-value"><dt>PDF page</dt><dd>{display(selectedAbbreviationEntry.pdf_page_index)}</dd></div>
-                      <div className="evidence-value"><dt>Entity type</dt><dd>{display(selectedAbbreviationEntry.entity_type)}</dd></div>
-                      <div className="evidence-value"><dt>Candidate</dt><dd>{display(selectedAbbreviationEntry.candidate)}</dd></div>
-                    </dl>
-                    <h4 className="quote-label">Matching drawing text blocks</h4>
-                    {glossaryContextError && <p className="review-warning" role="status">Drawing context is unavailable: {glossaryContextError}</p>}
-                    {glossaryContext.length > 0 ? glossaryContext.slice(0, 3).map((block) => <div className="context-block" key={block._recordKey}><small>Page {block.pdf_page_index} · block {block.block_id} · {block.source_file}</small><SourceQuote>{block.text}</SourceQuote></div>) : !glossaryContextError && <p className="empty-state">No matching text block is available for this glossary page.</p>}
-                  </>
-                ) : <p className="empty-state">Select an abbreviation to inspect its expansion and available source context.</p>}
-              </aside>
-            </section>
-          )}
+          ) : null}
 
           <section className="panel backup-panel">
             <div><p className="eyebrow">Portable review data</p><h3>Export and restore</h3><p>CSV contains original text and current human fields. JSON backups are restricted to this dataset and version.</p></div>

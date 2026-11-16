@@ -98,7 +98,7 @@ summary:focus-visible {
   background: var(--navy);
   color: #fff;
   font-family: Manrope, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: -0.07em;
 }
@@ -106,7 +106,7 @@ summary:focus-visible {
 .eyebrow {
   margin: 0 0 4px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.075em;
   line-height: 1.4;
@@ -115,14 +115,13 @@ summary:focus-visible {
 
 .brand-lockup .eyebrow {
   margin-bottom: 2px;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .brand-lockup h1,
 .review-hero h2,
 .panel-heading h3,
-.detail-heading h3,
-.glossary-detail h3 {
+.detail-heading h3 {
   margin: 0;
   color: var(--ink);
   font-family: Manrope, "DM Sans", sans-serif;
@@ -140,7 +139,7 @@ summary:focus-visible {
   justify-content: flex-end;
   gap: 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .project-tag {
@@ -149,7 +148,7 @@ summary:focus-visible {
   border-radius: 5px;
   background: white;
   color: #39566c;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -194,7 +193,7 @@ summary:focus-visible {
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
@@ -252,7 +251,7 @@ summary:focus-visible {
 .dataset-control .field-label {
   display: block;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .dataset-control select,
@@ -286,7 +285,7 @@ summary:focus-visible {
   overflow: hidden;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -315,7 +314,7 @@ summary:focus-visible {
 
 .stat-label {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.35;
 }
@@ -329,7 +328,7 @@ summary:focus-visible {
 
 .stat-hint {
   color: var(--soft);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.35;
 }
 
@@ -362,7 +361,7 @@ summary:focus-visible {
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -381,7 +380,7 @@ summary:focus-visible {
   border-radius: 11px;
   background: #e8eef2;
   color: #52697c;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .tab-spacer {
@@ -391,7 +390,8 @@ summary:focus-visible {
 .data-status,
 .record-count {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .content-stack {
@@ -408,7 +408,7 @@ summary:focus-visible {
   border-radius: 7px;
   background: var(--amber-soft);
   color: #715418;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -437,8 +437,7 @@ summary:focus-visible {
 }
 
 .panel-heading h3,
-.detail-heading h3,
-.glossary-detail h3 {
+.detail-heading h3 {
   font-size: 19px;
   letter-spacing: -0.02em;
 }
@@ -479,7 +478,7 @@ summary:focus-visible {
   outline: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .search-control input::placeholder {
@@ -497,7 +496,7 @@ summary:focus-visible {
   min-width: 0;
   gap: 4px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -521,7 +520,7 @@ summary:focus-visible {
   padding: 10px 11px;
   background: #f6f8fa;
   color: #52697c;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   text-align: left;
   text-transform: uppercase;
@@ -532,7 +531,7 @@ summary:focus-visible {
   padding: 11px;
   border-top: 1px solid #e8edf0;
   color: #253b4f;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.45;
   vertical-align: top;
 }
@@ -542,18 +541,18 @@ summary:focus-visible {
   background: #f2f8fa;
 }
 
-.review-table th:nth-child(1) { width: 16%; }
-.review-table th:nth-child(2),
+.review-table th:nth-child(1) { width: 20%; }
+.review-table th:nth-child(2) { width: 18%; }
 .review-table th:nth-child(3) { width: 20%; }
 .review-table th:nth-child(4) { width: 16%; }
-.review-table th:nth-child(5) { width: 12%; }
-.review-table th:nth-child(6) { width: 9%; }
+.review-table th:nth-child(5) { width: 11%; }
+.review-table th:nth-child(6) { width: 8%; }
 .review-table th:nth-child(7) { width: 7%; }
 
 .match-table td strong {
   display: block;
   margin-bottom: 3px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -562,7 +561,7 @@ summary:focus-visible {
   overflow: hidden;
   margin: 3px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.45;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
@@ -570,12 +569,11 @@ summary:focus-visible {
 }
 
 .match-table td small,
-.id-cell span,
 .decision-pill + small {
   display: block;
   margin-top: 4px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 
@@ -590,7 +588,7 @@ summary:focus-visible {
   border-radius: 5px;
   background: #eaf0f4;
   color: #41596d;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -609,7 +607,7 @@ summary:focus-visible {
 
 .evidence-state {
   border-radius: 20px;
-  font-size: 13px;
+  font-size: 14px;
   text-transform: capitalize;
 }
 
@@ -630,7 +628,7 @@ summary:focus-visible {
   border: 0;
   background: transparent;
   color: var(--teal);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -643,7 +641,7 @@ summary:focus-visible {
 .machine-reason-details {
   margin-top: 6px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .machine-reason-details summary {
@@ -654,7 +652,7 @@ summary:focus-visible {
   display: block;
   margin-top: 5px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 
@@ -662,7 +660,7 @@ summary:focus-visible {
 .empty-state {
   padding: 24px;
   color: var(--muted) !important;
-  font-size: 14px;
+  font-size: 16px;
   text-align: center;
 }
 
@@ -673,7 +671,7 @@ summary:focus-visible {
   gap: 16px;
   padding: 11px 16px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .pagination {
@@ -684,7 +682,7 @@ summary:focus-visible {
 .pagination .button {
   min-height: 34px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .detail-section {
@@ -712,7 +710,7 @@ summary:focus-visible {
 .conflict-id-line {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 
@@ -728,12 +726,19 @@ summary:focus-visible {
   justify-content: space-between;
   gap: 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .finding-nav .button,
 .close-review-button {
   min-height: 36px;
+}
+
+.evidence-availability-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .evidence-grid {
@@ -762,8 +767,7 @@ summary:focus-visible {
 
 .evidence-heading h4,
 .machine-panel h4,
-.decision-panel h4,
-.glossary-detail h4 {
+.decision-panel h4 {
   margin: 0;
   color: var(--ink);
   font-family: Manrope, sans-serif;
@@ -792,7 +796,7 @@ summary:focus-visible {
   display: grid;
   grid-template-columns: minmax(125px, 0.34fr) minmax(0, 1fr);
   gap: 12px;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -812,7 +816,7 @@ summary:focus-visible {
 .quote-label {
   margin: 16px 0 7px;
   color: #40586b;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -866,7 +870,7 @@ summary:focus-visible {
   padding: 9px 11px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .crop-image-card figcaption a {
@@ -883,7 +887,7 @@ summary:focus-visible {
   border-radius: 7px;
   background: #f7fafb;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -893,7 +897,7 @@ summary:focus-visible {
 
 .crop-fallback small {
   overflow-wrap: anywhere;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .source-record-details,
@@ -908,7 +912,7 @@ summary:focus-visible {
 .review-history summary,
 .data-diagnostics > summary {
   color: var(--navy);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -921,11 +925,11 @@ summary:focus-visible {
 
 .source-record-details h5 {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .source-record-details p {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .machine-panel {
@@ -964,7 +968,7 @@ summary:focus-visible {
 
 .human-only-label {
   color: var(--green);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -978,7 +982,7 @@ summary:focus-visible {
 .decision-fieldset legend {
   margin-bottom: 8px;
   color: #41586a;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -997,7 +1001,7 @@ summary:focus-visible {
   border: 1px solid var(--line);
   border-radius: 6px;
   color: #435b6d;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1027,13 +1031,13 @@ summary:focus-visible {
   min-width: 0;
   gap: 5px;
   color: #40586b;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .field-help {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   line-height: 1.4;
 }
@@ -1048,7 +1052,7 @@ summary:focus-visible {
   outline: 0;
   background: #fff;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 400;
 }
 
@@ -1086,7 +1090,7 @@ summary:focus-visible {
 .review-date,
 .privacy-note {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .form-feedback.success {
@@ -1102,7 +1106,7 @@ summary:focus-visible {
   display: grid;
   gap: 9px;
   padding-left: 22px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .review-history p {
@@ -1130,12 +1134,12 @@ summary:focus-visible {
 }
 
 .diagnostic-grid strong {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .diagnostic-grid span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -1158,7 +1162,7 @@ summary:focus-visible {
 .backup-panel > div:first-child > p:last-child {
   margin: 5px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .restore-control {
@@ -1189,92 +1193,7 @@ summary:focus-visible {
 .restore-preview p {
   flex-basis: 100%;
   margin: 0 0 4px;
-  font-size: 13px;
-}
-
-.glossary-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
-  align-items: start;
-  gap: 14px;
-  padding-top: 14px;
-}
-
-.glossary-panel {
-  overflow: hidden;
-}
-
-.glossary-search {
-  margin: 0 16px 12px;
-}
-
-.glossary-list {
-  display: grid;
-  max-height: 640px;
-  overflow: auto;
-  border-top: 1px solid var(--line);
-}
-
-.glossary-item {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(72px, 0.24fr) minmax(0, 1fr) 100px;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 15px;
-  border: 0;
-  border-bottom: 1px solid #edf1f3;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-}
-
-.glossary-item:hover,
-.glossary-item.selected {
-  background: #f1f8fa;
-}
-
-.glossary-item strong {
-  color: var(--navy);
   font-size: 14px;
-}
-
-.glossary-item span {
-  color: #3c5264;
-  font-size: 14px;
-}
-
-.glossary-item small {
-  color: var(--muted);
-  font-size: 12px;
-  text-align: right;
-}
-
-.glossary-detail {
-  padding: 18px;
-}
-
-.glossary-detail h3 {
-  margin-top: 8px;
-  font-size: 24px;
-}
-
-.glossary-expansion {
-  margin: 5px 0 15px;
-  color: #40586b;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-.context-block {
-  display: grid;
-  gap: 5px;
-  margin-top: 10px;
-}
-
-.context-block small {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .image-modal {
@@ -1325,7 +1244,7 @@ summary:focus-visible {
   padding-top: 11px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -1354,7 +1273,7 @@ summary:focus-visible {
   border-radius: 7px;
   background: #f9fbfc;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .status-strip span + span::before {
@@ -1373,13 +1292,13 @@ summary:focus-visible {
 }
 
 .source-context-import strong {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .source-context-import p {
   margin: 4px 0 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -1408,7 +1327,7 @@ summary:focus-visible {
 
 .source-context-details > summary {
   color: var(--navy);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1529,7 +1448,7 @@ summary:focus-visible {
 
   .status-strip {
     gap: 6px 10px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .status-strip span + span::before {
@@ -1556,8 +1475,7 @@ summary:focus-visible {
   }
 
   .evidence-grid,
-  .summary-grid,
-  .glossary-layout {
+  .summary-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1592,12 +1510,12 @@ summary:focus-visible {
   }
 
   .brand-lockup .eyebrow {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .project-tag {
     max-width: 140px;
-    font-size: 11px;
+    font-size: 14px;
     text-align: center;
   }
 
@@ -1613,7 +1531,7 @@ summary:focus-visible {
 
   .stat-label,
   .stat-hint {
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .review-stats-grid .stat-card strong {
@@ -1632,15 +1550,6 @@ summary:focus-visible {
     grid-column: auto;
   }
 
-  .glossary-item {
-    grid-template-columns: 54px minmax(0, 1fr);
-  }
-
-  .glossary-item small {
-    grid-column: 2;
-    text-align: left;
-  }
-
   .evidence-value,
   .machine-panel .evidence-value {
     grid-template-columns: 1fr;
@@ -1650,6 +1559,6 @@ summary:focus-visible {
   .hero-actions .button {
     flex: 1;
     padding: 0 9px;
-    font-size: 12px;
+    font-size: 14px;
   }
 }

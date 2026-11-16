@@ -19,18 +19,40 @@ export function formatMachineReason(reason) {
     .join("; ");
 }
 
+export function getItemDescription(row) {
+  const candidates = [
+    row?.raw?.["Item Description"],
+    row?.itemDescription,
+    row?.drawingAssembly,
+    row?.drawingMaterial,
+    row?.drawingRequirement,
+    row?.property,
+  ];
+  return (
+    candidates.find((value) => String(value ?? "").trim()) ??
+    "Item description not supplied in source data."
+  );
+}
+
+export function getDrawingSourceRecord(row, id, drawingRecords = {}) {
+  return (
+    row.sourceRecords?.find((record) => record.ID === id) ??
+    drawingRecords[id]?.sourceRecords?.find((record) => record.ID === id) ??
+    (drawingRecords[id]?.ID === id ? drawingRecords[id] : null)
+  );
+}
+
+export function getDrawingSourceRecords(row, drawingRecords = {}) {
+  return (row.drawingIds ?? [])
+    .map((id) => getDrawingSourceRecord(row, id, drawingRecords))
+    .filter(Boolean);
+}
+
 export function getDrawingSheet(row, drawingRecords = {}) {
   const mappedSheets = [];
-  for (const id of row.drawingIds ?? []) {
-    const records = [
-      ...(row.sourceRecords ?? []).filter((record) => record.ID === id),
-      ...(drawingRecords[id]?.sourceRecords ?? []).filter((record) => record.ID === id),
-      ...(drawingRecords[id]?.ID === id ? [drawingRecords[id]] : []),
-    ];
-    for (const record of records) {
-      const sheet = String(record["Drawing Sheet"] ?? "").trim();
-      if (sheet && !mappedSheets.includes(sheet)) mappedSheets.push(sheet);
-    }
+  for (const record of getDrawingSourceRecords(row, drawingRecords)) {
+    const sheet = String(record["Drawing Sheet"] ?? "").trim();
+    if (sheet && !mappedSheets.includes(sheet)) mappedSheets.push(sheet);
   }
   if (mappedSheets.length) return mappedSheets.join("; ");
   return String(row.drawingSheet ?? "").trim();
