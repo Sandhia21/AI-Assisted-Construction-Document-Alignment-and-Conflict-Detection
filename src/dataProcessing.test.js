@@ -92,6 +92,16 @@ test("normalizes header punctuation and capitalization while preserving quoted c
   assert.deepEqual(mapped.missingOptional, ["Specification Evidence"]);
 });
 
+test("CSV field mappings preserve source zero and false values", () => {
+  const document = parseCsvDocument("Candidates,Is Target Sheet\n0,false");
+  const mapped = mapCsvDocument(document, {
+    Candidates: { aliases: ["Candidates"] },
+    "Is Target Sheet": { aliases: ["Is Target Sheet"] },
+  });
+  assert.equal(mapped.records[0].Candidates, "0");
+  assert.equal(mapped.records[0]["Is Target Sheet"], "false");
+});
+
 test("keeps the bundled six-row match file as source data rather than treating it as final reviewed results", () => {
   const matches = readSource("matches").records;
   assert.equal(matches.length, 6);

@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { getDrawingSheet } from "./reviewModel.js";
+import {
+  getComparisonScreening,
+  getDrawingPage,
+  getDrawingSheet,
+  getItemDescription,
+} from "./reviewModel.js";
 
 const datasets = JSON.parse(
   readFileSync(new URL("../public/data/review-datasets.json", import.meta.url), "utf8"),
@@ -82,4 +87,36 @@ test("main finding sheet display uses the exact drawing-source ID mapping", () =
   assert.ok(row);
   assert.equal(row.drawingSheet, "");
   assert.equal(getDrawingSheet(row, evidence.byId), "A110.2");
+  assert.equal(getDrawingPage(row, evidence.byId), "27");
+});
+
+test("sponsor roof finding resolves the drawing page from its exact source ID", () => {
+  const main = datasets.datasets.find((dataset) => dataset.id === "main-engine");
+  const row = main.rows.find(
+    (item) =>
+      item.drawingIds.includes("a633aee643d3a268_req") &&
+      item.specificationIds.includes("AUTO-04593"),
+  );
+  assert.ok(row);
+  assert.equal(row.drawingPage, "35");
+  assert.equal(getDrawingSheet(row, evidence.byId), "A351");
+  assert.equal(getDrawingPage(row, evidence.byId), "35");
+  assert.match(getComparisonScreening(row).message, /Drawing: R-35; specification: R-30 \(minimum\)/);
+  assert.doesNotMatch(getComparisonScreening(row).message, /conflict detected/i);
+});
+
+test("fence-height candidates are screened separately from wire and post dimensions", () => {
+  const main = datasets.datasets.find((dataset) => dataset.id === "main-engine");
+  const row = main.rows.find(
+    (item) =>
+      item.drawingIds.includes("8833696d17374edb_req") &&
+      item.specificationIds.includes("AUTO-00859"),
+  );
+  assert.ok(row);
+  assert.equal(row.property, "length");
+  assert.match(row.drawingRequirement, /CHAIN LINK FENCE 6'-0" HEIGHT/);
+  assert.match(row.specificationRequirement, /0\.120-inch-diameter wire size; 48 inches high, minimum/);
+  assert.equal(row.assessment, "INSUFFICIENT_EVIDENCE");
+  assert.match(getItemDescription(row), /Compare fence height requirements/);
+  assert.equal(getComparisonScreening(row).status, "alignment-needs-clarification");
 });

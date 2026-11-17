@@ -4,10 +4,15 @@ import { parseCsvDocument } from "./dataProcessing.js";
 import {
   buildReviewBackup,
   createLegacyReviewKey,
+  formatMachineAssessment,
   formatMachineReason,
+  getComparisonScreening,
+  getCoverageValue,
+  getDrawingPage,
   getDrawingSheet,
   getDrawingSourceRecord,
   getDrawingSourceRecords,
+  getAdditionalSourceFields,
   getItemDescription,
   matchExtractionSourceContext,
   toCsv,
@@ -99,8 +104,11 @@ test("legacy review keys are dataset- and version-scoped", () => {
 
 test("item descriptions use supplied source text and disclose when no description exists", () => {
   assert.equal(
-    getItemDescription({ drawingRequirement: "R-35 ROOF RIGID INSULATION BOARD SYSTEM," }),
-    "R-35 ROOF RIGID INSULATION BOARD SYSTEM,",
+    getItemDescription({
+      drawingRequirement: "R-35 ROOF RIGID INSULATION BOARD SYSTEM,",
+      specificationRequirement: "R-30 minimum.",
+    }),
+    "Compare roof insulation R-value requirements. Drawing: R-35 ROOF RIGID INSULATION BOARD SYSTEM,; specification: R-30 minimum.",
   );
   assert.equal(
     getItemDescription({
@@ -109,13 +117,91 @@ test("item descriptions use supplied source text and disclose when no descriptio
     }),
     "Roof insulation assembly",
   );
-  assert.equal(getItemDescription({ property: "   " }), "Item description not supplied in source data.");
+  assert.equal(
+    getItemDescription({ property: "length", drawingRequirement: "12 ft", specificationRequirement: "10 ft" }),
+    "Comparison needs clarification; property or assembly information is insufficient.",
+  );
+  assert.match(
+    getItemDescription({ property: "height", drawingRequirement: "6 ft" }),
+    /specification evidence is unavailable/,
+  );
+});
+
+test("advisory screening separates unrelated fence height, gate height and wire dimensions", () => {
+  const result = getComparisonScreening({
+    drawingRequirement: "Fence height: 6 ft.",
+    specificationRequirement: "Use 9 gauge wire.",
+  });
+  assert.equal(result.status, "alignment-needs-clarification");
+  assert.equal(result.message, "Property or assembly alignment needs clarification.");
+  assert.equal(getComparisonScreening({
+    drawingRequirement: "Gate height: 6 ft.",
+    specificationRequirement: "Wire diameter: 0.12 in.",
+  }).status, "alignment-needs-clarification");
+});
+
+test("advisory screening declines clauses with multiple dimensions", () => {
+  const result = getComparisonScreening({
+    drawingRequirement: "Fence height 6 ft with 9 gauge wire.",
+    specificationRequirement: "Fence height 72 in with 10 gauge wire.",
+  });
+  assert.equal(result.status, "alignment-needs-clarification");
+});
+
+test("advisory screening normalizes compatible units without deciding a conflict", () => {
+  const result = getComparisonScreening({
+    drawingRequirement: "Fence height: 6 ft.",
+    specificationRequirement: "Fence height: 72 inches.",
+  });
+  assert.equal(result.status, "comparable-measurements-needs-review");
+  assert.match(result.message, /same value for fence height/);
+  assert.match(result.message, /Drawing: 6 ft; specification: 72 inches/);
+  assert.match(result.message, /Applicability, assembly scope, and conflict still need human review/);
+});
+
+test("advisory screening preserves minimum requirements without treating value differences as conflict", () => {
+  const result = getComparisonScreening({
+    drawingRequirement: "R-35 roof rigid insulation board system.",
+    specificationRequirement: "R-30 minimum.",
+  });
+  assert.equal(result.status, "comparable-measurements-needs-review");
+  assert.match(result.message, /Measurements differ for r value/);
+  assert.match(result.message, /Drawing: R-35; specification: R-30 \(minimum\)/);
+  assert.doesNotMatch(result.message, /conflict detected/i);
+});
+
+test("coverage display preserves zero and false and explains missing source values", () => {
+  assert.equal(getCoverageValue({ Candidates: "0", "Is Target Sheet": "false" }, "Candidates"), "0");
+  assert.equal(getCoverageValue({ Candidates: 0, "Is Target Sheet": false }, "Is Target Sheet"), "false");
+  assert.equal(getCoverageValue({ "Sheet Title": "" }, "Sheet Title"), "Unavailable in source data");
+  assert.equal(getCoverageValue({ "Sheet Title": "" }, "Quality Flags"), "Source field not supplied");
+});
+
+test("additional source fields expose supplied scalar fields without duplicating mapped evidence", () => {
+  assert.deepEqual(
+    getAdditionalSourceFields({
+      raw: {
+        "Drawing Requirement": "Already shown",
+        "Item Description": "Roof assembly",
+        "Review Note": "Check the sheet reference.",
+        "Empty Field": "   ",
+        "_internal": "Do not show",
+        comparisons: [{ "Specification ID": "AUTO-1" }],
+      },
+    }),
+    [
+      { label: "Item Description", value: "Roof assembly" },
+      { label: "Review Note", value: "Check the sheet reference." },
+    ],
+  );
+  assert.deepEqual(getAdditionalSourceFields({ raw: null }), []);
 });
 
 test("drawing source details use exact drawing IDs and preserve mapped record identity", () => {
   const sourceRecord = {
     ID: "D-1",
     "Drawing Sheet": "A101",
+    "PDF Page": "12",
     "Entity ID/Tag": "169",
     recordIdentity: "record-identity",
   };
@@ -131,6 +217,8 @@ test("drawing source details use exact drawing IDs and preserve mapped record id
   assert.equal(getDrawingSourceRecord(row, "D-1", records), sourceRecord);
   assert.deepEqual(getDrawingSourceRecords(row, records), [sourceRecord]);
   assert.equal(getDrawingSheet(row, records), "A101");
+  assert.equal(getDrawingPage(row, records), "12");
+  assert.equal(getDrawingPage({ drawingIds: ["unmapped"], drawingPage: "7" }, {}), "7");
 });
 
 test("confirmed conflict requires identity, affirmative labels and cited support", () => {
@@ -228,6 +316,10 @@ test("extraction source context only joins on exact text, section and PDF page",
     level_2: "",
     level_3: "",
     text: "R-13 minimum",
+    project_name: "Test Project",
+    specification_name: "Test Project Manual",
+    specification_date: "2025-01-01",
+    related_section: "10 2600",
     block_id: "18",
     x0: "10",
     y0: "20",
@@ -239,6 +331,8 @@ test("extraction source context only joins on exact text, section and PDF page",
   assert.equal(match.record.spec_page, "45");
   assert.equal(match.record.pdf_page, "710");
   assert.equal(match.record.block_id, "18");
+  assert.equal(match.record.specification_name, "Test Project Manual");
+  assert.equal(match.record.related_section, "10 2600");
   assert.equal(matchExtractionSourceContext(row, [{ ...exact, pdf_page: "711" }]).status, "unavailable");
   assert.equal(matchExtractionSourceContext(row, [exact, exact]).status, "unavailable");
 });
@@ -291,4 +385,6 @@ test("machine reason codes have readable labels while source codes remain unchan
   const original = "ASSEMBLY_NOT_ESTABLISHED;MATERIAL_NOT_ESTABLISHED";
   assert.equal(toCsv([[original]], ["Machine Reason"]).includes(original), true);
   assert.equal(formatMachineReason("A human-readable source reason."), "A human-readable source reason.");
+  assert.equal(formatMachineAssessment("INSUFFICIENT_EVIDENCE"), "No actionable assessment");
+  assert.equal(formatMachineAssessment("POSSIBLE_CONFLICT"), "POSSIBLE_CONFLICT");
 });

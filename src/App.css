@@ -656,6 +656,39 @@ summary:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.screening-advisory {
+  display: grid;
+  gap: 3px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.screening-advisory strong {
+  color: var(--navy);
+  font-size: 12px;
+}
+
+.source-reference-details {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.source-reference-details summary {
+  color: var(--teal);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.source-reference-details small {
+  display: block;
+  margin-top: 4px;
+}
+
 .empty-cell,
 .empty-state {
   padding: 24px;
@@ -811,6 +844,14 @@ summary:focus-visible {
   font-weight: 500;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.source-assessment-value {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
 }
 
 .quote-label {
@@ -1364,22 +1405,35 @@ summary:focus-visible {
 }
 
 .coverage-table {
-  min-width: 1280px;
+  min-width: 1600px;
 }
 
 .coverage-table th {
   width: auto;
+  vertical-align: top;
 }
 
-.coverage-table th:nth-child(1) { width: 7%; }
-.coverage-table th:nth-child(2) { width: 12%; }
-.coverage-table th:nth-child(3) { width: 18%; }
-.coverage-table th:nth-child(4) { width: 11%; }
-.coverage-table th:nth-child(5) { width: 22%; }
-.coverage-table th:nth-child(6) { width: 10%; }
+.coverage-table th:nth-child(1) { width: 6%; }
+.coverage-table th:nth-child(2) { width: 9%; }
+.coverage-table th:nth-child(3) { width: 14%; }
+.coverage-table th:nth-child(4) { width: 8%; }
+.coverage-table th:nth-child(5) { width: 15%; }
+.coverage-table th:nth-child(6) { width: 8%; }
 .coverage-table th:nth-child(7),
 .coverage-table th:nth-child(8),
-.coverage-table th:nth-child(9) { width: 6.67%; }
+.coverage-table th:nth-child(9) { width: 6%; }
+.coverage-table th:nth-child(10) { width: 16%; }
+
+.coverage-column-help {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+}
 
 .coverage-table td {
   overflow-wrap: anywhere;

@@ -41,4 +41,23 @@ test("only unique exact text, section and PDF-page matches show as verified cont
   const roof = datasets.datasets.find((dataset) => dataset.id === "roof-simplified");
   assert.ok(roof);
   assert.ok(roof.rows.every((row) => matchContext(row).status === "unavailable"));
+
+  const sponsorExample = main.rows.find(
+    (row) =>
+      row.drawingIds.includes("a633aee643d3a268_req") &&
+      row.specificationIds.includes("AUTO-04593"),
+  );
+  assert.ok(sponsorExample);
+  assert.equal(sponsorExample.drawingPage, "35");
+  assert.equal(sponsorExample.specificationSection, "07 5419");
+  assert.equal(sponsorExample.specificationPage, "PDF Page 443");
+  assert.equal(sponsorExample.drawingRequirement, "R-35 ROOF RIGID INSULATION BOARD SYSTEM,");
+  assert.equal(sponsorExample.specificationRequirement, "b) R-30 minimum.");
+  const sponsorContext = matchContext(sponsorExample);
+  assert.equal(sponsorContext.status, "verified");
+  assert.equal(sponsorContext.record.specification_name, "POLYVINYL-CHLORIDE (PVC) ROOFING");
+  assert.equal(sponsorContext.record.spec_page, "5");
+  assert.equal(sponsorContext.record.pdf_page, "443");
+  assert.equal(sponsorContext.record.row_id, "BLOCK-005261");
+  assert.equal(sponsorContext.record.block_id, "7");
 });

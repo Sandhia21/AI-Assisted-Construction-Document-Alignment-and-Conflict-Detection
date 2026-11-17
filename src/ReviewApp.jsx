@@ -5,10 +5,15 @@ import {
   buildReviewBackup,
   createExtractionContextMatcher,
   createLegacyReviewKey,
+  formatMachineAssessment,
   formatMachineReason,
+  getComparisonScreening,
+  getCoverageValue,
+  getDrawingPage,
   getDrawingSheet,
   getDrawingSourceRecord,
   getDrawingSourceRecords,
+  getAdditionalSourceFields,
   getItemDescription,
   toCsv,
   validateReview,
@@ -30,9 +35,28 @@ const DECISIONS = [
   ["clarification", "Needs clarification"],
 ];
 const LABELS = ["YES", "NO", "UNCERTAIN"];
+const COVERAGE_COLUMNS = [
+  ["PDF Page", "PDF page", "Page number in the drawing PDF."],
+  ["Sheet ID", "Sheet ID", "Drawing-sheet identifier extracted for this PDF page."],
+  ["Sheet Title", "Sheet title", "Title text associated with the drawing sheet."],
+  ["Page Type", "Page type", "Classification of the page, such as a drawing or non-target page."],
+  ["Quality Flags", "Quality flags", "Extraction or page-quality diagnostics recorded by the source."],
+  ["Is Target Sheet", "Target sheet", "Whether the source marks this page as a target sheet."],
+  ["Total Spans", "Text spans", "Count of text spans detected on the page."],
+  ["Candidates", "Candidates", "Count of candidate findings identified for the page."],
+  ["Exported", "Exported", "Count or status of records exported for the page."],
+  ["Top Entity Types", "Top entity types", "Most frequent entity categories detected on the page."],
+];
 
 function display(value, fallback = "Not supplied") {
   return value == null || String(value).trim() === "" ? fallback : String(value);
+}
+
+function summarizeCoverageBlanks(records) {
+  return COVERAGE_COLUMNS.flatMap(([field, label]) => {
+    const count = records.filter((row) => getCoverageValue(row, field) === "Unavailable in source data").length;
+    return count ? [`${label}: ${count}`] : [];
+  });
 }
 
 async function parseExtractedBlocks(bytes) {
@@ -412,6 +436,8 @@ function App() {
       const matchesEvidence =
         evidenceFilter === "all" || sourceStatus(row, drawingRecords) === evidenceFilter;
       const searchable = [
+        getItemDescription(row),
+        getComparisonScreening(row).message,
         row.sourceIdentity,
         row.drawingIds?.join(" "),
         row.specificationIds?.join(" "),
@@ -448,6 +474,9 @@ function App() {
     : null;
   const selectedDrawingSourceRecords = selectedRow
     ? getDrawingSourceRecords(selectedRow, drawingRecords)
+    : [];
+  const selectedAdditionalSourceFields = selectedRow
+    ? getAdditionalSourceFields(selectedRow)
     : [];
   const counts = {
     pending: rows.filter((row) => !savedReviews[row.reviewKey]).length,
@@ -583,6 +612,7 @@ function App() {
   function buildExportRows(sourceRows) {
     const headers = [
       "Dataset ID", "Dataset Version", "Source File", "Source Sheet", "Source Identity",
+      "Item Description", "Advisory Property Screening",
       "Drawing IDs", "Drawing Pages", "Drawing Sheet", "Specification IDs", "Specification Pages",
       "Specification Section", "Property", "Drawing Assembly", "Specification Assembly",
       "Drawing Material", "Specification Material", "Drawing Value", "Specification Value",
@@ -597,7 +627,8 @@ function App() {
       const review = savedReviews[row.reviewKey] ?? {};
       return [
         sourceDataset.id, sourceDataset.version, row.provenance?.sourceFile, row.provenance?.sourceSheet,
-        row.sourceIdentity, row.drawingIds?.join("; "), row.drawingPage, getDrawingSheet(row, drawingRecords),
+        row.sourceIdentity, getItemDescription(row), getComparisonScreening(row).message,
+        row.drawingIds?.join("; "), getDrawingPage(row, drawingRecords), getDrawingSheet(row, drawingRecords),
         row.specificationIds?.join("; "), row.specificationPage, row.specificationSection,
         row.property, row.drawingAssembly, row.specificationAssembly, row.drawingMaterial,
         row.specificationMaterial, row.drawingValue, row.specificationValue, row.drawingComparator,
@@ -768,7 +799,7 @@ function App() {
               {dataset.id === "legacy-matches" && <aside className="review-warning"><strong>Legacy namespace warning.</strong> AUTO IDs in this snapshot are not compatible with automatic_requirements.csv. The displayed requirement and evidence remain the legacy row’s original text; no specification join is performed.</aside>}
               {rows.length > 0 && rows.every((row) => row.assessment === "INSUFFICIENT_EVIDENCE") && (
                 <aside className="review-warning assessment-limitation" role="status">
-                  The selected source reports INSUFFICIENT_EVIDENCE for all {rows.length} records. These are machine results, not human decisions or confirmed conflicts. This dashboard preserves the source assessment and does not infer a conflict; request updated assessment output from the engine owners before relying on automated triage.
+                  Automated triage is unavailable for this source: all {rows.length} candidate rows report INSUFFICIENT_EVIDENCE. No conflict or no-conflict determinations were supplied, so these rows still require human review. The dashboard will not invent assessments or filter possible non-issues without validated engine output.
                 </aside>
               )}
               <section aria-labelledby="queue-title" className="panel queue-panel">
@@ -777,9 +808,9 @@ function App() {
                   <span className="record-count">{filteredRows.length} of {rows.length} records</span>
                 </div>
                 <div className="review-filters">
-                  <label className="search-control"><span className="sr-only">Search findings</span><span aria-hidden="true" className="search-icon">⌕</span><input onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Search IDs, property, source text…" type="search" value={search} /></label>
+                  <label className="search-control"><span className="sr-only">Search findings</span><span aria-hidden="true" className="search-icon">⌕</span><input onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Search descriptions, IDs, property, source text…" type="search" value={search} /></label>
                   <label className="filter-control"><span>Human status</span><select onChange={(event) => { setHumanFilter(event.target.value); setPage(0); }} value={humanFilter}><option value="all">All reviews</option><option value="pending">Pending</option><option value="reviewed">Reviewed</option><option value="confirmed">Confirmed conflict</option><option value="not-conflict">Not a conflict</option><option value="duplicate">Duplicate</option><option value="clarification">Needs clarification</option></select></label>
-                  <label className="filter-control"><span>Engine assessment</span><select onChange={(event) => { setAssessmentFilter(event.target.value); setPage(0); }} value={assessmentFilter}><option value="all">All assessments</option>{assessmentOptions.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+                  <label className="filter-control"><span>Engine assessment</span><select onChange={(event) => { setAssessmentFilter(event.target.value); setPage(0); }} value={assessmentFilter}><option value="all">All assessments</option>{assessmentOptions.map((item) => <option key={item} value={item}>{formatMachineAssessment(item)}</option>)}</select></label>
                   <label className="filter-control"><span>Drawing image</span><select onChange={(event) => { setEvidenceFilter(event.target.value); setPage(0); }} value={evidenceFilter}><option value="all">Any availability</option><option value="available">Image available</option><option value="missing-delivered">Missing from archive</option><option value="crop-failed">Crop failed</option><option value="conflicting-reference">Conflicting references</option><option value="no-reference">No reference</option></select></label>
                 </div>
                 <div className="table-scroll">
@@ -788,10 +819,10 @@ function App() {
                     <tbody>
                       {visibleRows.map((row) => (
                         <tr className={selectedId === row.reviewKey ? "selected-row" : ""} key={row.reviewKey}>
-                          <td className="item-description-cell"><p title={getItemDescription(row)}>{getItemDescription(row)}</p>{row.property && <small>Property: {row.property}</small>}<small>Finding {row.sourceIdentity || "not supplied"} · {row.drawingIds.join("; ") || "No drawing ID"} ↔ {row.specificationIds.join("; ") || "No specification ID"}</small></td>
-                          <td>{row.drawingMaterial?.trim() && <strong>{row.drawingMaterial}</strong>}<p title={row.drawingRequirement}>{display(row.drawingRequirement)}</p><small>{getDrawingSheet(row, drawingRecords) ? `Sheet ${getDrawingSheet(row, drawingRecords)} · ` : ""}Page {display(row.drawingPage)}</small></td>
+                          <td className="item-description-cell"><p title={getItemDescription(row)}>{getItemDescription(row)}</p>{row.property && <small>Property: {row.property}</small>}<details className="source-reference-details"><summary>Source references</summary><small>Finding {row.sourceIdentity || "not supplied"} · Drawing IDs: {row.drawingIds.join("; ") || "not supplied"} · Specification IDs: {row.specificationIds.join("; ") || "not supplied"}</small></details></td>
+                          <td>{row.drawingMaterial?.trim() && <strong>{row.drawingMaterial}</strong>}<p title={row.drawingRequirement}>{display(row.drawingRequirement)}</p><small>{getDrawingSheet(row, drawingRecords) ? `Sheet ${getDrawingSheet(row, drawingRecords)} · ` : ""}PDF page {display(getDrawingPage(row, drawingRecords))}</small></td>
                           <td>{row.specificationMaterial?.trim() && <strong>{row.specificationMaterial}</strong>}<p title={row.specificationRequirement}>{display(row.specificationRequirement)}</p><small>{row.specificationSection ? `Section ${row.specificationSection} · ` : ""}Page {display(row.specificationPage)}</small></td>
-                          <td><span className="classification-pill">{display(row.assessment)}</span><p>{display(formatMachineReason(row.reason), "No machine rationale supplied.")}</p>{row.reason && <details className="machine-reason-details"><summary>Original machine reason</summary><code>{row.reason}</code></details>}</td>
+                          <td><span className="classification-pill" title={display(row.assessment)}>{formatMachineAssessment(row.assessment) || "Not supplied"}</span><p>{display(formatMachineReason(row.reason), "No machine rationale supplied.")}</p>{row.reason && <details className="machine-reason-details"><summary>Original machine reason</summary><code>{row.reason}</code></details>}<div className="screening-advisory"><strong>Advisory property screening</strong><small>{getComparisonScreening(row).message}</small></div></td>
                           <td><span className={`decision-pill ${row.review ? "reviewed" : ""}`}>{row.review ? DECISIONS.find(([id]) => id === row.review.decision)?.[1] : "Pending review"}</span><small>{row.review ? `Saved ${new Date(row.review.reviewedAt).toLocaleDateString()}` : "Not a machine label"}</small></td>
                           <td><span className={`evidence-state ${sourceStatus(row, drawingRecords)}`}>{sourceStatus(row, drawingRecords).replaceAll("-", " ")}</span></td>
                           <td><button className="text-button" onClick={() => openReview(row)} type="button">{row.review ? "Reopen / edit" : "Review"}</button></td>
@@ -855,7 +886,7 @@ function App() {
                       <div className="evidence-heading"><span className="evidence-indicator drawing-indicator" /><div><p className="eyebrow">Source evidence</p><h4>Drawing</h4></div></div>
                       <dl className="evidence-list">
                         <div className="evidence-value"><dt>Drawing ID(s)</dt><dd>{display(selectedRow.drawingIds.join("; "))}</dd></div>
-                        <div className="evidence-value"><dt>PDF page(s)</dt><dd>{display(selectedRow.drawingPage)}</dd></div>
+                        <div className="evidence-value"><dt>PDF page(s)</dt><dd>{display(getDrawingPage(selectedRow, drawingRecords))}</dd></div>
                         <div className="evidence-value"><dt>Sheet</dt><dd>{display(getDrawingSheet(selectedRow, drawingRecords))}</dd></div>
                         <div className="evidence-value"><dt>Assembly / material</dt><dd>{[selectedRow.drawingAssembly, selectedRow.drawingMaterial].filter(Boolean).join(" · ") || "Not supplied"}</dd></div>
                         <div className="evidence-value"><dt>Value / comparator</dt><dd>{[selectedRow.drawingValue, selectedRow.drawingComparator].filter(Boolean).join(" · ") || "Not supplied"}</dd></div>
@@ -897,7 +928,7 @@ function App() {
                         <div className="evidence-value"><dt>Specification ID(s)</dt><dd>{display(selectedRow.specificationIds.join("; "))}</dd></div>
                         <div className="evidence-value"><dt>PDF page(s)</dt><dd>{display(selectedRow.specificationPage)}</dd></div>
                         <div className="evidence-value"><dt>Section</dt><dd>{display(selectedRow.specificationSection)}</dd></div>
-                        <div className="evidence-value"><dt>Specification name</dt><dd>{display(selectedRow.raw?.["Specification Name"])}</dd></div>
+                        <div className="evidence-value"><dt>Specification name</dt><dd>{display(selectedRow.raw?.["Specification Name"] || (selectedSourceContext?.status === "verified" ? selectedSourceContext.record.specification_name : "" ), "Unavailable in source data")}</dd></div>
                         <div className="evidence-value"><dt>Assembly / material</dt><dd>{[selectedRow.specificationAssembly, selectedRow.specificationMaterial].filter(Boolean).join(" · ") || "Not supplied"}</dd></div>
                         <div className="evidence-value"><dt>Value / comparator</dt><dd>{[selectedRow.specificationValue, selectedRow.specificationComparator].filter(Boolean).join(" · ") || "Not supplied"}</dd></div>
                       </dl>
@@ -913,13 +944,19 @@ function App() {
                             <p className="context-match-status">{selectedSourceContext.reason} · extracted source version {textBlockFingerprint ? textBlockFingerprint.slice(0, 16) : "bundled CSV"}…</p>
                             <dl className="evidence-list">
                               <div className="evidence-value"><dt>Section</dt><dd>{display(selectedSourceContext.record.spec_section)}</dd></div>
+                              <div className="evidence-value"><dt>Project</dt><dd>{display(selectedSourceContext.record.project_name, "Unavailable in source data")}</dd></div>
+                              <div className="evidence-value"><dt>Specification name</dt><dd>{display(selectedSourceContext.record.specification_name, "Unavailable in source data")}</dd></div>
+                              <div className="evidence-value"><dt>Specification date</dt><dd>{display(selectedSourceContext.record.specification_date, "Unavailable in source data")}</dd></div>
                               <div className="evidence-value"><dt>Part</dt><dd>{display(selectedSourceContext.record.part)}</dd></div>
                               <div className="evidence-value"><dt>Subsection</dt><dd>{display(selectedSourceContext.record.subsection)}</dd></div>
+                              <div className="evidence-value"><dt>Related section</dt><dd>{display(selectedSourceContext.record.related_section, "Unavailable in source data")}</dd></div>
+                              <div className="evidence-value"><dt>Property / material</dt><dd>{[selectedSourceContext.record.property, selectedSourceContext.record.product_material].filter(Boolean).join(" · ") || "Unavailable in source data"}</dd></div>
                               <div className="evidence-value"><dt>Parent clauses</dt><dd>{["level_a", "level_1", "level_2", "level_3"].map((key) => selectedSourceContext.record[key]).filter(Boolean).join("\n") || "Not supplied"}</dd></div>
                               <div className="evidence-value"><dt>Printed specification page</dt><dd>{display(selectedSourceContext.record.spec_page)}</dd></div>
                               <div className="evidence-value"><dt>PDF page</dt><dd>{display(selectedSourceContext.record.pdf_page)}</dd></div>
                               <div className="evidence-value"><dt>Leaf text</dt><dd>{display(selectedSourceContext.record.text)}</dd></div>
-                              <div className="evidence-value"><dt>Block / coordinates</dt><dd>Block {display(selectedSourceContext.record.block_id)} · {["x0", "y0", "x1", "y1"].map((key) => `${key} ${display(selectedSourceContext.record[key])}`).join(" · ")}</dd></div>
+                              <div className="evidence-value"><dt>Extraction row / block</dt><dd>{display(selectedSourceContext.record.row_id)} · block {display(selectedSourceContext.record.block_id)}</dd></div>
+                              <div className="evidence-value"><dt>Source coordinates</dt><dd>{["x0", "y0", "x1", "y1"].map((key) => `${key} ${display(selectedSourceContext.record[key])}`).join(" · ")}</dd></div>
                             </dl>
                             <p className="privacy-note">This is extracted, cleaned source text. It is not verbatim PDF text. The relationship was verified by exact text, section, and PDF page—not AUTO ID, BLOCK ID, or row position.</p>
                           </div>
@@ -931,10 +968,23 @@ function App() {
                     </article>
                   </div>
 
+                  {selectedAdditionalSourceFields.length > 0 && (
+                    <details className="panel source-record-details additional-source-fields">
+                      <summary>Additional source workbook fields ({selectedAdditionalSourceFields.length})</summary>
+                      <p className="context-match-status">Original values supplied with this finding, shown separately from the mapped evidence above.</p>
+                      <dl className="evidence-list">
+                        {selectedAdditionalSourceFields.map(({ label, value }) => (
+                          <div className="evidence-value" key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                        ))}
+                      </dl>
+                    </details>
+                  )}
+
                   <article className="panel machine-panel">
                     <div className="panel-heading"><div><p className="eyebrow">Machine outputs · separate from review</p><h4>Automated assessment</h4></div><span className="similarity-badge">Similarity {display(selectedRow.similarity)}</span></div>
                     <dl className="summary-grid">
-                      <div className="evidence-value"><dt>Assessment</dt><dd>{display(selectedRow.assessment)}</dd></div>
+                      <div className="evidence-value"><dt>Assessment</dt><dd>{formatMachineAssessment(selectedRow.assessment) || "Not supplied"}{selectedRow.assessment === "INSUFFICIENT_EVIDENCE" && <small className="source-assessment-value">Source result: INSUFFICIENT_EVIDENCE</small>}</dd></div>
+                      <div className="evidence-value"><dt>Advisory property screening</dt><dd>{getComparisonScreening(selectedRow).message}<small>Separate from the machine assessment and human review; it does not determine a conflict.</small></dd></div>
                       <div className="evidence-value"><dt>Reason</dt><dd>{display(formatMachineReason(selectedRow.reason))}</dd></div>
                       {selectedRow.reason && <details className="machine-reason-details"><summary>Original machine reason</summary><code>{selectedRow.reason}</code></details>}
                       <div className="evidence-value"><dt>Evidence score</dt><dd>{display(selectedRow.evidenceScore)}</dd></div>
@@ -971,13 +1021,14 @@ function App() {
           ) : activeTab === "coverage" ? (
             <section className="panel coverage-panel">
               <div className="panel-heading"><div><p className="eyebrow">Source drawing coverage</p><h3>Coverage report</h3></div><span className="record-count">{coverageRecords.length} records</span></div>
-              <p className="coverage-intro">Coverage and extraction diagnostics only. These rows are not findings, matches, or human conflict decisions. “Not supplied” means the coverage export has no value for that field; values are not inferred.{coverageRecords.length > 0 && <> Missing sheet IDs: {coverageRecords.filter((row) => !String(row["Sheet ID"] ?? "").trim()).length}; missing sheet titles: {coverageRecords.filter((row) => !String(row["Sheet Title"] ?? "").trim()).length}; missing quality flags: {coverageRecords.filter((row) => !String(row["Quality Flags"] ?? "").trim()).length}.</>}</p>
+              <p className="coverage-intro">Coverage and extraction diagnostics only; these rows are not findings or human conflict decisions. Blank values are shown as “Unavailable in source data”; the export does not identify whether a blank is an extraction failure. A column absent from the source export is labeled separately. Zero and false values are preserved. Source values, including numeric-looking sheet titles, are displayed as supplied.</p>
+              {coverageRecords.length > 0 && <p className="coverage-intro">Blank source values: {summarizeCoverageBlanks(coverageRecords).join(" · ") || "none"}.</p>}
               {coverageError ? <p className="review-alert" role="alert">{coverageError}</p> : (
                 <>
                   <label className="search-control coverage-search"><span className="sr-only">Search coverage report</span><input onChange={(event) => setCoverageSearch(event.target.value)} placeholder="Search sheets, page types, flags…" type="search" value={coverageSearch} /></label>
-                  <div className="table-scroll"><table className="match-table coverage-table"><thead><tr>{["PDF Page", "Sheet ID", "Sheet Title", "Page Type", "Quality Flags", "Target", "Total Spans", "Candidates", "Exported"].map((header) => <th key={header}>{header}</th>)}</tr></thead><tbody>
-                    {coverageRecords.filter((row) => Object.values(row).join(" ").toLowerCase().includes(coverageSearch.trim().toLowerCase())).map((row, index) => <tr key={`${row["Sheet ID"]}-${row["PDF Page"]}-${index}`}><td>{display(row["PDF Page"])}</td><td>{display(row["Sheet ID"])}</td><td>{display(row["Sheet Title"])}</td><td>{display(row["Page Type"])}</td><td>{display(row["Quality Flags"])}</td><td>{display(row["Is Target Sheet"])}</td><td>{display(row["Total Spans"])}</td><td>{display(row.Candidates)}</td><td>{display(row.Exported)}</td></tr>)}
-                    {!coverageRecords.length && <tr><td className="empty-cell" colSpan="9">No coverage report is available.</td></tr>}
+                  <div className="table-scroll"><table className="match-table coverage-table"><thead><tr>{COVERAGE_COLUMNS.map(([field, label, explanation]) => <th key={field} title={explanation}>{label}<small className="coverage-column-help">{explanation}</small></th>)}</tr></thead><tbody>
+                    {coverageRecords.filter((row) => Object.values(row).join(" ").toLowerCase().includes(coverageSearch.trim().toLowerCase())).map((row, index) => <tr key={`${row["Sheet ID"]}-${row["PDF Page"]}-${index}`}>{COVERAGE_COLUMNS.map(([field]) => <td key={field}>{getCoverageValue(row, field)}</td>)}</tr>)}
+                    {!coverageRecords.length && <tr><td className="empty-cell" colSpan={COVERAGE_COLUMNS.length}>No coverage report is available.</td></tr>}
                   </tbody></table></div>
                 </>
               )}
