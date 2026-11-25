@@ -9,6 +9,7 @@ import {
   getComparisonScreening,
   getCoverageValue,
   getDrawingPage,
+  getDrawingSourceFieldValue,
   getDrawingSheet,
   getDrawingSourceRecord,
   getDrawingSourceRecords,
@@ -175,6 +176,16 @@ test("coverage display preserves zero and false and explains missing source valu
   assert.equal(getCoverageValue({ Candidates: 0, "Is Target Sheet": false }, "Is Target Sheet"), "false");
   assert.equal(getCoverageValue({ "Sheet Title": "" }, "Sheet Title"), "Unavailable in source data");
   assert.equal(getCoverageValue({ "Sheet Title": "" }, "Quality Flags"), "Source field not supplied");
+  assert.equal(getCoverageValue({ "Quality Flags": "" }, "Quality Flags"), "No flags reported.");
+  assert.equal(getCoverageValue({ "Top Entity Types": " " }, "Top Entity Types"), "No entities detected.");
+  assert.equal(getCoverageValue({ "Quality Flags": "0" }, "Quality Flags"), "0");
+  assert.equal(getCoverageValue({ "Top Entity Types": false }, "Top Entity Types"), "false");
+});
+
+test("drawing-only unused fields retain source values and label only their source blanks", () => {
+  assert.equal(getDrawingSourceFieldValue({ Section: "" }, "Section"), "Not used for drawing records.");
+  assert.equal(getDrawingSourceFieldValue({ "Level 1": "2. PRODUCTS" }, "Level 1"), "2. PRODUCTS");
+  assert.equal(getDrawingSourceFieldValue({ "Drawing Sheet": "" }, "Drawing Sheet"), "");
 });
 
 test("additional source fields expose supplied scalar fields without duplicating mapped evidence", () => {
@@ -218,6 +229,41 @@ test("drawing source details use exact drawing IDs and preserve mapped record id
   assert.deepEqual(getDrawingSourceRecords(row, records), [sourceRecord]);
   assert.equal(getDrawingSheet(row, records), "A101");
   assert.equal(getDrawingPage(row, records), "12");
+});
+
+test("drawing evidence refresh enriches image data without replacing the source entity tag", () => {
+  const row = {
+    drawingIds: ["D-1"],
+    sourceRecords: [{
+      ID: "D-1",
+      "Entity ID/Tag": "tag-b",
+      "Drawing Sheet": "A530",
+      evidence: {
+        ID: "D-1",
+        "Entity ID/Tag": "tag-a",
+        imageStatus: "available",
+        imageUrl: "/evidence/shared.jpg",
+      },
+    }],
+  };
+  const record = getDrawingSourceRecord(row, "D-1");
+  assert.equal(record["Entity ID/Tag"], "tag-b");
+  assert.equal(record.imageStatus, "available");
+  assert.equal(record.imageUrl, "/evidence/shared.jpg");
+});
+
+test("drawing details retain separate source rows sharing one crop ID", () => {
+  const row = { drawingIds: ["D-xref"], sourceRecords: [] };
+  const sourceRecords = [
+    { ID: "D-xref", "Entity ID/Tag": "tag-a", imageUrl: "/evidence/shared.jpg" },
+    { ID: "D-xref", "Entity ID/Tag": "tag-b", imageUrl: "/evidence/shared.jpg" },
+  ];
+  assert.deepEqual(
+    getDrawingSourceRecords(row, {
+      "D-xref": { sourceRecords },
+    }).map((record) => record["Entity ID/Tag"]),
+    ["tag-a", "tag-b"],
+  );
   assert.equal(getDrawingPage({ drawingIds: ["unmapped"], drawingPage: "7" }, {}), "7");
 });
 

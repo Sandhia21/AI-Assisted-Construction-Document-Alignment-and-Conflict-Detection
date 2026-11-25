@@ -205,9 +205,33 @@ export function getCoverageValue(record, field, sourceHeaders = Object.keys(reco
   if (!sourceHeaders.includes(field)) return "Source field not supplied";
   const value = record?.[field];
   if (value == null || (typeof value === "string" && value.trim() === "")) {
+    if (field === "Quality Flags") return "No flags reported.";
+    if (field === "Top Entity Types") return "No entities detected.";
     return "Unavailable in source data";
   }
   return String(value);
+}
+
+const DRAWING_UNUSED_FIELDS = new Set([
+  "Specification Date",
+  "Section",
+  "Part",
+  "Subsection",
+  "Level A",
+  "Level 1",
+  "Level 2",
+  "Level 3",
+]);
+
+export function getDrawingSourceFieldValue(record, field) {
+  const value = record?.[field];
+  if (
+    DRAWING_UNUSED_FIELDS.has(field) &&
+    (value == null || (typeof value === "string" && value.trim() === ""))
+  ) {
+    return "Not used for drawing records.";
+  }
+  return value ?? "";
 }
 
 export function getAdditionalSourceFields(row) {
@@ -255,17 +279,22 @@ export function getAdditionalSourceFields(row) {
 }
 
 export function getDrawingSourceRecord(row, id, drawingRecords = {}) {
-  return (
+  const sourceRecord =
     row.sourceRecords?.find((record) => record.ID === id) ??
     drawingRecords[id]?.sourceRecords?.find((record) => record.ID === id) ??
-    (drawingRecords[id]?.ID === id ? drawingRecords[id] : null)
-  );
+    (drawingRecords[id]?.ID === id ? drawingRecords[id] : null);
+  return sourceRecord?.evidence
+    ? { ...sourceRecord.evidence, ...sourceRecord }
+    : sourceRecord;
 }
 
 export function getDrawingSourceRecords(row, drawingRecords = {}) {
-  return (row.drawingIds ?? [])
-    .map((id) => getDrawingSourceRecord(row, id, drawingRecords))
-    .filter(Boolean);
+  return (row.drawingIds ?? []).flatMap((id) => {
+    const sourceRecords = drawingRecords[id]?.sourceRecords;
+    if (sourceRecords?.length) return sourceRecords;
+    const sourceRecord = getDrawingSourceRecord(row, id, drawingRecords);
+    return sourceRecord ? [sourceRecord] : [];
+  });
 }
 
 export function getDrawingSheet(row, drawingRecords = {}) {
@@ -591,4 +620,57 @@ export function createExtractionContextMatcher(blocks) {
 
 export function matchExtractionSourceContext(row, blocks) {
   return createExtractionContextMatcher(blocks)(row);
+}
+
+export function createSpecificationSourceMatcher(records) {
+  const recordsById = new Map();
+  for (const record of records) {
+    const id = String(record.ID ?? "").trim();
+    if (!id) continue;
+    const matches = recordsById.get(id) ?? [];
+    matches.push(record);
+    recordsById.set(id, matches);
+  }
+
+  return (row) => {
+    const ids = row?.specificationIds ?? [];
+    const texts = new Set(
+      [row?.specificationRequirement, row?.specificationSourceText]
+        .map((value) => String(value ?? "").trim())
+        .filter(Boolean),
+    );
+    const section = String(row?.specificationSection ?? "").trim();
+    const page = String(row?.specificationPage ?? "").trim();
+    if (ids.length !== 1 || !texts.size || !section || !page) {
+      return {
+        status: "unavailable",
+        reason: "One specification ID, exact text, section, and PDF page are required for a source check.",
+        record: null,
+      };
+    }
+
+    const idRecords = recordsById.get(String(ids[0]).trim()) ?? [];
+    const matches = idRecords.filter(
+      (record) =>
+        (texts.has(String(record.Requirement ?? "").trim()) ||
+          texts.has(String(record["Source Text"] ?? "").trim())) &&
+        String(record.Section ?? "").trim() === section &&
+        String(record["PDF Page"] ?? "").trim() === page,
+    );
+    if (matches.length !== 1) {
+      return {
+        status: "unavailable",
+        reason:
+          matches.length > 1
+            ? "Multiple source records match the same specification ID, text, section, and PDF page."
+            : "No source record matched the specification ID, exact text, section, and PDF page.",
+        record: null,
+      };
+    }
+    return {
+      status: "verified",
+      reason: "Unique match by specification ID, exact text, section, and PDF page.",
+      record: matches[0],
+    };
+  };
 }

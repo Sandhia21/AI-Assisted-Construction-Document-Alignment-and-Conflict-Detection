@@ -7,6 +7,7 @@ import {
   classifyRequirement,
   getAbbreviationDisposition,
   getSpecificationMapping,
+  getVersionedSpecificationMapping,
   mapCsvDocument,
   parseCsvDocument,
 } from "./dataProcessing.js";
@@ -26,7 +27,7 @@ function readSource(key) {
   };
 }
 
-test("loads the actual Regina match file and maps all six rows", () => {
+test("loads the supplied match file and maps all six rows", () => {
   const { document, records, missingRequired } = readSource("matches");
   assert.equal(document.delimiter, ",");
   assert.equal(records.length, 6);
@@ -37,7 +38,7 @@ test("loads the actual Regina match file and maps all six rows", () => {
   assert.match(records[0]["Drawing Requirement"], /EXTERIOR INSULATION SYSTEM/);
 });
 
-test("loads the actual Oleg glossary file and maps all 727 entries", () => {
+test("loads the supplied glossary file and maps all 727 entries", () => {
   const { document, records, missingRequired, mapping } = readSource("glossary");
   assert.equal(document.delimiter, ",");
   assert.equal(records.length, 727);
@@ -53,7 +54,7 @@ test("loads the actual Oleg glossary file and maps all 727 entries", () => {
   ]);
 });
 
-test("loads the authoritative Rukhaiya requirements file and maps its source columns", () => {
+test("loads the supplied requirements file and maps its source columns", () => {
   const { document, records, missingRequired, missingOptional, mapping } = readSource("specifications");
   assert.equal(document.delimiter, ",");
   assert.equal(records.length, 14360);
@@ -171,6 +172,37 @@ test("maps specification source records by exact AUTO ID and flags mismatched ev
     getSpecificationMapping({ "Specification ID": "AUTO-NOT-FOUND" }, specifications).idStatus,
     "AUTO ID not found",
   );
+});
+
+test("does not join an AUTO ID across unconfirmed specification versions", () => {
+  const match = {
+    "Specification ID": "REQ-1",
+    "Specification Requirement": "Minimum test requirement.",
+    "Specification Location": "PDF Page 12",
+  };
+  const newerVersionRecord = {
+    ID: "REQ-1",
+    Requirement: "Minimum test requirement.",
+    Location: "PDF Page 12",
+  };
+  const mismatch = getVersionedSpecificationMapping(
+    match,
+    [newerVersionRecord],
+    "current-queue-fingerprint",
+    "different-source-fingerprint",
+  );
+  assert.equal(mismatch.specification, null);
+  assert.equal(mismatch.candidateSpecification, null);
+  assert.equal(mismatch.idStatus, "Specification source version not confirmed");
+
+  const matchingVersion = getVersionedSpecificationMapping(
+    match,
+    [newerVersionRecord],
+    "same-source-fingerprint",
+    "same-source-fingerprint",
+  );
+  assert.equal(matchingVersion.evidenceStatus, "Verified");
+  assert.equal(matchingVersion.specification, newerVersionRecord);
 });
 
 test("keeps identical drawing/specification pairs distinct when they are repeated", () => {

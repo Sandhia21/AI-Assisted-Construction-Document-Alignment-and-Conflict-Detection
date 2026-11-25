@@ -1,6 +1,9 @@
 import argparse
+import ast
+import base64
 import csv
 import hashlib
+import io
 import json
 import re
 import zipfile
@@ -75,6 +78,50 @@ def workbook_sheets(path):
         return sheets
 
 
+def workbook_rows(path, sheet_name):
+    with zipfile.ZipFile(path) as workbook:
+        document = ElementTree.fromstring(workbook.read("xl/workbook.xml"))
+        relationships = ElementTree.fromstring(workbook.read("xl/_rels/workbook.xml.rels"))
+        targets = {item.attrib["Id"]: item.attrib["Target"] for item in relationships}
+        shared_strings = []
+        if "xl/sharedStrings.xml" in workbook.namelist():
+            strings = ElementTree.fromstring(workbook.read("xl/sharedStrings.xml"))
+            shared_strings = [
+                "".join(part.text or "" for part in item.findall(".//main:t", NS))
+                for item in strings.findall("main:si", NS)
+            ]
+
+        sheet = next(
+            (item for item in document.findall("main:sheets/main:sheet", NS)
+             if item.attrib["name"] == sheet_name),
+            None,
+        )
+        if sheet is None:
+            raise ValueError(f"Workbook sheet {sheet_name!r} is missing from {path.name}.")
+        target = targets[sheet.attrib[f"{{{NS['rel']}}}id"]].lstrip("/")
+        sheet_path = target if target.startswith("xl/") else f"xl/{target}"
+        root = ElementTree.fromstring(workbook.read(sheet_path))
+        rows = []
+        for xml_row in root.findall(".//main:sheetData/main:row", NS):
+            values = []
+            for cell in xml_row.findall("main:c", NS):
+                index = column_index(cell.attrib["r"])
+                while len(values) <= index:
+                    values.append("")
+                if cell.attrib.get("t") == "inlineStr":
+                    value = "".join(
+                        part.text or "" for part in cell.findall(".//main:t", NS)
+                    )
+                else:
+                    value_node = cell.find("main:v", NS)
+                    value = value_node.text if value_node is not None else ""
+                    if cell.attrib.get("t") == "s" and value:
+                        value = shared_strings[int(value)]
+                values[index] = value
+            rows.append(values)
+        return rows
+
+
 def read_csv(path):
     with path.open(encoding="utf-8-sig", newline="") as source:
         return list(csv.DictReader(source))
@@ -111,7 +158,9 @@ def workbook_provenance(sheets, source_path, source_file, sheet_name):
         (
             value
             for key, value in metadata.items()
-            if "date" in key.lower() and ("run" in key.lower() or "source" in key.lower()) and value
+            if re.search(r"\bdate\b", key.lower())
+            and re.search(r"\b(?:run|source)\b", key.lower())
+            and value
         ),
         "",
     )
@@ -209,25 +258,368 @@ def normalize_record(dataset_id, version, record, provenance):
     }
 
 
-def safe_extract_images(archive_path, destination):
+def safe_extract_images(archive_path, destination, manifest):
     delivered = {}
+    successful_paths = {
+        PurePosixPath(entry.get("image_path", "")).as_posix()
+        for entry in manifest.values()
+        if entry.get("status") == "ok" and entry.get("image_path")
+    }
+    expected_names = {PurePosixPath(path).name for path in successful_paths}
+    if len(successful_paths) != 500 or len(expected_names) != len(successful_paths):
+        raise ValueError(
+            "The evidence manifest must contain 500 successful entries with unique image names."
+        )
+    content_hashes = set()
     with zipfile.ZipFile(archive_path) as archive:
-        for member in archive.infolist():
+        members = [member for member in archive.infolist() if not member.is_dir()]
+        member_names = [PurePosixPath(member.filename).name for member in members]
+        if len(members) != 500 or len(set(member_names)) != len(member_names):
+            raise ValueError(
+                f"Expected 500 uniquely named crop files in {archive_path.name}; found {len(members)}."
+            )
+        if set(member_names) != expected_names:
+            missing = sorted(expected_names - set(member_names))
+            extra = sorted(set(member_names) - expected_names)
+            raise ValueError(
+                f"The crop archive does not match the manifest (missing {missing[:5]}, extra {extra[:5]})."
+            )
+        validated_members = []
+        for member in members:
             path = PurePosixPath(member.filename)
-            if member.is_dir() or path.is_absolute() or ".." in path.parts:
-                continue
-            if path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
-                continue
-            try:
-                contents = archive.read(member)
-            except (KeyError, OSError, zipfile.BadZipFile):
-                continue
+            if (
+                path.is_absolute()
+                or ".." in path.parts
+                or len(path.parts) != 2
+                or path.parts[0] != "evidence_crops"
+                or path.suffix.lower() not in {".jpg", ".jpeg"}
+            ):
+                raise ValueError(f"Unexpected crop archive path: {member.filename}")
+            contents = archive.read(member)
+            if not contents.startswith(b"\xff\xd8") or not contents.endswith(b"\xff\xd9"):
+                raise ValueError(f"Crop archive member is not a complete JPEG: {member.filename}")
             normalized = path.as_posix()
-            output_path = destination.joinpath(*path.parts[1:]) if path.parts[0] == "evidence_crops" else destination.joinpath(*path.parts)
+            validated_members.append((normalized, path.name, contents))
+            content_hashes.add(hashlib.sha256(contents).hexdigest())
+
+        for normalized, filename, contents in validated_members:
+            output_path = destination / filename
             output_path.parent.mkdir(parents=True, exist_ok=True)
             output_path.write_bytes(contents)
             delivered[normalized] = f"/evidence/{output_path.relative_to(destination).as_posix()}"
-    return delivered
+    return delivered, {
+        "archiveFileCount": len(delivered),
+        "uniqueImageContentCount": len(content_hashes),
+        "duplicateImageContentCount": len(delivered) - len(content_hashes),
+    }
+
+
+def build_apex_review_guide(input_dir, public_dir):
+    source_file = "APEX Drawing to Specification Review Matrix.xlsx"
+    source_path = input_dir / source_file
+    if not source_path.is_file():
+        return None
+
+    rows = workbook_rows(source_path, "Review Matrix")
+    header_index = next(
+        (
+            index
+            for index, row in enumerate(rows)
+            if {"Drawing Division", "Spec Section", "Specification Title"}.issubset(
+                {str(value).strip() for value in row}
+            )
+        ),
+        None,
+    )
+    if header_index is None:
+        raise ValueError(f"{source_file} is missing the expected Review Matrix headers.")
+    headers = [str(value).strip() for value in rows[header_index]]
+    indexes = {header: headers.index(header) for header in (
+        "Drawing Division", "Spec Section", "Specification Title"
+    )}
+    records = []
+    current_group = ""
+    for row in rows[header_index + 1:]:
+        values = row + [""] * (len(headers) - len(row))
+        group_value = str(values[indexes["Drawing Division"]]).strip()
+        if group_value:
+            current_group = group_value
+        section = str(values[indexes["Spec Section"]]).strip()
+        title = str(values[indexes["Specification Title"]]).strip()
+        if section or title:
+            if not current_group or not section:
+                raise ValueError(
+                    f"{source_file} has a section without a drawing group or section value."
+                )
+            records.append({
+                "drawingGroup": current_group,
+                "specificationSection": section,
+                "specificationTitle": title,
+            })
+    if not records:
+        raise ValueError(f"No review guidance rows were found in {source_file}.")
+
+    payload = {
+        "sourceFile": source_file,
+        "sourceSheet": "Review Matrix",
+        "sourceFingerprint": hashlib.sha256(source_path.read_bytes()).hexdigest(),
+        "projectSpecific": True,
+        "records": records,
+    }
+    target = public_dir / "data" / "apex-review-guide.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return payload
+
+
+def build_specification_version(input_dir, public_dir):
+    source_file = "Final_Text_Extraction(1).csv"
+    source_path = input_dir / source_file
+    if not source_path.is_file():
+        return None
+
+    source_bytes = source_path.read_bytes()
+    text = source_bytes.decode("utf-8-sig")
+    reader = csv.DictReader(io.StringIO(text, newline=""))
+    headers = reader.fieldnames or []
+    if not headers or len(headers) != len(set(headers)):
+        raise ValueError(f"{source_file} has missing or duplicate column names.")
+    if any(not header.strip() for header in headers):
+        raise ValueError(f"{source_file} contains an empty column name.")
+    records = []
+    for line_number, row in enumerate(reader, start=2):
+        if None in row:
+            raise ValueError(f"{source_file} record {line_number} has more fields than its header.")
+        if any(value is None for value in row.values()):
+            raise ValueError(f"{source_file} record {line_number} has fewer fields than its header.")
+        records.append(row)
+    if len(records) != 10222:
+        raise ValueError(f"Expected 10,222 specification records in {source_file}; found {len(records)}.")
+    if "ID" not in headers or len({row.get("ID", "") for row in records}) != len(records):
+        raise ValueError(f"{source_file} contains missing or duplicate source IDs.")
+    if "Requirement" not in headers:
+        raise ValueError(f"{source_file} is missing its Requirement column.")
+
+    script_file = "text_extraction.py"
+    script_path = input_dir / script_file
+    declared_columns = []
+    required_inputs = []
+    if script_path.is_file():
+        tree = ast.parse(script_path.read_text(encoding="utf-8-sig"))
+        for node in tree.body:
+            if not isinstance(node, ast.Assign):
+                continue
+            names = [target.id for target in node.targets if isinstance(target, ast.Name)]
+            if "OUTPUT_COLUMNS" in names:
+                declared_columns = ast.literal_eval(node.value)
+            if set(names) & {"SPECIFICATION_EXTRACTION_CSV", "DRAWING_EXTRACTION_CSV"}:
+                value = ast.literal_eval(node.value)
+                if isinstance(value, str):
+                    required_inputs.append(value)
+    expected_inputs = ["automatic_requirements (8).csv", "extracted_blocks.csv"]
+    missing_columns = [column for column in declared_columns if column not in headers]
+    requirement_empty_count = sum(not (row.get("Requirement") or "").strip() for row in records)
+    target = public_dir / "data" / "specification-versions" / source_file
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(source_bytes)
+
+    missing_metadata_columns = [
+        column
+        for column in ("Drawing Topic / Property", "BID SET Section", "Match Source")
+        if column not in headers
+    ]
+    version = {
+        "sourceFile": source_file,
+        "contentFingerprint": hashlib.sha256(source_bytes).hexdigest(),
+        "recordCount": len(records),
+        "candidateCount": 0,
+        "findingCount": 0,
+        "active": False,
+        "recordsAsset": f"specification-versions/{source_file}",
+        "headers": headers,
+        "emptyFieldCounts": {
+            header: sum(not (row.get(header) or "").strip() for row in records)
+            for header in headers
+        },
+        "emptyRequirementCount": requirement_empty_count,
+        "missingMetadataColumns": missing_metadata_columns,
+        "missingMetadataColumnCounts": {
+            column: len(records) for column in missing_metadata_columns
+        },
+        "scriptDeclaredOutputColumnCount": len(declared_columns),
+        "sourceColumnCount": len(headers),
+        "scriptOutputColumnsMissingFromSource": missing_columns,
+        "scriptRequiredInputs": required_inputs,
+        "scriptRequiredInputsAvailableInMatchingRun": False,
+        "scriptRejectsEmptyRequirements": True,
+        "scriptExecutedAgainstThisFile": False,
+        "integrationStatus": "Prepared and validated; inactive pending compatible matching output.",
+        "activationRequirements": [
+            "Confirm the matching drawing and specification source versions.",
+            "Provide compatible matching output with confirmed source versions.",
+            "Validate each match link against drawing and specification source evidence.",
+        ],
+    }
+    r30 = next((row for row in records if row.get("ID") == "AUTO-00489"), None)
+    if r30:
+        version["roofRequirement"] = {
+            "ID": r30["ID"],
+            "Section": r30.get("Section", ""),
+            "PDF Page": r30.get("PDF Page", ""),
+            "Requirement": r30.get("Requirement", ""),
+        }
+    metadata_target = public_dir / "data" / "specification-versions.json"
+    metadata_target.write_text(
+        json.dumps({"versions": [version]}, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    return version
+
+
+def build_v5_dataset(input_dir, drawing_records, source_rows, source_file):
+    source_path = input_dir / source_file
+    sheets = workbook_sheets(source_path)
+    key_findings = sheets["Key Findings"]
+    candidate_matches = sheets["Candidate Matches"]
+    rejected = sheets["Rejected Candidates"]
+    unmatched_drawings = sheets["Unmatched Drawings"]
+    unmatched_specs = sheets["Unmatched Specs"]
+    unmatched_drawing_rows = sheets["Unmatched Drawing Rows"]
+    estimator_review = sheets["Estimator Review"]
+
+    summary = {}
+    for row in sheets["Summary"]:
+        values = list(row.values())
+        if len(values) >= 2:
+            summary[str(values[0])] = values[1]
+
+    if len(key_findings) != 386:
+        raise ValueError(f"Expected 386 V5 Key Findings, found {len(key_findings)}.")
+    if len(candidate_matches) != 1921:
+        raise ValueError(f"Expected 1921 V5 Candidate Matches, found {len(candidate_matches)}.")
+
+    source_by_id = {row.get("ID", ""): row for row in source_rows}
+    provenance = workbook_provenance(sheets, source_path, source_file, "Key Findings")
+    provenance["engineVersion"] = "V5 Retrieval Enhanced"
+    specification_source_rows = read_csv(input_dir / "Final_Text_Extraction(1).csv")
+    specification_rows_by_id = {}
+    for source_row in specification_source_rows:
+        specification_rows_by_id.setdefault(source_row.get("ID", ""), []).append(source_row)
+
+    rows = []
+    for finding in key_findings:
+        drawing_ids = split_ids(finding.get("Drawing ID"))
+        specification_ids = split_ids(finding.get("Specification ID"))
+        record = {
+            "Drawing ID": "; ".join(drawing_ids),
+            "Specification ID": "; ".join(specification_ids),
+            "Property": finding.get("Property", ""),
+            "Drawing Assembly": finding.get("Drawing Assembly", ""),
+            "Specification Assembly": finding.get("Specification Assembly", ""),
+            "Drawing Material": finding.get("Drawing Material", ""),
+            "Specification Material": finding.get("Specification Material", ""),
+            "Drawing Value": finding.get("Drawing Values", ""),
+            "Specification Value": finding.get("Specification Values", ""),
+            "Drawing Comparator": finding.get("Drawing Mode", ""),
+            "Specification Comparator": finding.get("Specification Mode", ""),
+            "Similarity": finding.get("Retrieval Score", ""),
+            "Evidence Score": "",
+            "Confidence": "",
+            "Decision": finding.get("Automated Decision", ""),
+            "Reason": finding.get("Reason", ""),
+            "Drawing Page": finding.get("Drawing PDF Page", ""),
+            "Specification Page": finding.get("Specification PDF Page", ""),
+            "Specification Section": finding.get("Specification Section", ""),
+            "Drawing Sheet": finding.get("Drawing Sheet", ""),
+            "Drawing Requirement": finding.get("Drawing Clause", ""),
+            "Specification Requirement": finding.get("Specification Clause", ""),
+            "Drawing Source Text": finding.get("Drawing Original Requirement", ""),
+            "Specification Source Text": finding.get("Specification Original Requirement", ""),
+            "_sourceRecords": [
+                {
+                    **source_by_id.get(drawing_id, {"ID": drawing_id}),
+                    "evidence": drawing_records.get(drawing_id, {}),
+                }
+                for drawing_id in drawing_ids
+            ],
+        }
+        normalized = normalize_record("main-engine", "V5 Retrieval Enhanced", record, provenance)
+        normalized["drawingIds"] = drawing_ids
+        normalized["specificationIds"] = specification_ids
+        normalized["comparisonCount"] = len(drawing_ids) * len(specification_ids)
+        normalized["sourceRecords"] = record["_sourceRecords"]
+        normalized["raw"] = finding
+        rows.append(normalized)
+
+    if len(rows) != len(set(row["reviewKey"] for row in rows)):
+        raise ValueError("V5 Key Findings contain duplicate review identities.")
+
+    specification_references = [
+        (finding, specification_id)
+        for finding in key_findings
+        for specification_id in split_ids(finding.get("Specification ID"))
+    ]
+    exact_specification_references = [
+        (finding, specification_id)
+        for finding, specification_id in specification_references
+        if finding.get("Specification Original Requirement", "").strip()
+        and finding.get("Specification Section", "").strip()
+        and finding.get("Specification PDF Page", "").strip()
+        and any(
+            finding["Specification Original Requirement"].strip()
+            in {
+                source_row.get("Requirement", "").strip(),
+                source_row.get("Source Text", "").strip(),
+            }
+            and finding.get("Specification Section", "").strip()
+            == source_row.get("Section", "").strip()
+            and finding.get("Specification PDF Page", "").strip()
+            == source_row.get("PDF Page", "").strip()
+            for source_row in specification_rows_by_id.get(specification_id, [])
+        )
+    ]
+    return {
+        "dataset": {
+            "id": "main-engine",
+            "label": "V5 retrieval-enhanced review",
+            "version": "V5 Retrieval Enhanced",
+            "provenance": provenance,
+            "countType": "numerical findings",
+            "rows": rows,
+        },
+        "diagnostics": {
+            "v5SourceFile": source_file,
+            "v5SheetCounts": {
+                "Summary": len(sheets["Summary"]),
+                "Key Findings": len(key_findings),
+                "Estimator Review": len(estimator_review),
+                "Candidate Matches": len(candidate_matches),
+                "Rejected Candidates": len(rejected),
+                "Unmatched Drawings": len(unmatched_drawings),
+                "Unmatched Specs": len(unmatched_specs),
+                "Unmatched Drawing Rows": len(unmatched_drawing_rows),
+                "Validation": len(sheets["Validation"]),
+            },
+            "v5Summary": summary,
+            "v5SpecificationEvidenceAudit": {
+                "sourceFile": "Final_Text_Extraction(1).csv",
+                "sourceRecordCount": len(specification_source_rows),
+                "referenceCount": len(specification_references),
+                "referencesFoundById": sum(
+                    bool(specification_rows_by_id.get(specification_id))
+                    for _, specification_id in specification_references
+                ),
+                "exactTextSectionPageMatches": len(exact_specification_references),
+                "unverifiedReferenceCount": len(specification_references)
+                - len(exact_specification_references),
+            },
+            "v5CandidateMatches": candidate_matches,
+            "v5RejectedCandidates": rejected,
+            "v5UnmatchedDrawings": unmatched_drawings,
+            "v5UnmatchedSpecs": unmatched_specs,
+            "v5UnmatchedDrawingRows": unmatched_drawing_rows,
+        },
+    }
 
 
 def build_insulation_dataset(input_dir, drawing_records, source_rows, source_file, dataset_id, version, label):
@@ -297,14 +689,87 @@ def build_insulation_dataset(input_dir, drawing_records, source_rows, source_fil
     }
 
 
+def audit_latest_embedded_crops(input_dir, latest_rows, evidence_rows, delivered_hashes_by_key):
+    source_path = input_dir / "automatic_requirements (8).csv"
+    evidence_by_key = {
+        (row.get("ID", ""), row.get("Entity ID/Tag", "")): row
+        for row in evidence_rows
+    }
+    latest_keys = [
+        (row.get("ID", ""), row.get("Entity ID/Tag", ""))
+        for row in latest_rows
+    ]
+    if len(set(latest_keys)) != len(latest_keys):
+        raise ValueError("The latest embedded-crop CSV contains duplicate drawing/entity keys.")
+    if set(latest_keys) != set(evidence_by_key):
+        raise ValueError("The latest embedded-crop CSV does not match the drawing source record keys.")
+
+    unique_hashes = set()
+    matched_count = 0
+    failed_crop_ids = []
+    image_format_counts = {"image/jpeg": 0, "image/png": 0}
+    for row in latest_rows:
+        key = (row.get("ID", ""), row.get("Entity ID/Tag", ""))
+        image_bytes = base64.b64decode(row.get("Crop Image (b64)", ""), validate=True)
+        declared_bytes = int(row.get("Crop Bytes") or -1)
+        image_mime = row.get("Crop MIME", "").lower()
+        if image_mime not in image_format_counts:
+            raise ValueError(
+                f"Unexpected crop MIME for drawing {key[0]!r}: {row.get('Crop MIME')!r}."
+            )
+        if len(image_bytes) != declared_bytes:
+            raise ValueError(f"Crop byte count does not match for drawing {key[0]!r}.")
+        is_jpeg = image_bytes.startswith(b"\xff\xd8") and image_bytes.endswith(b"\xff\xd9")
+        is_png = image_bytes.startswith(b"\x89PNG\r\n\x1a\n") and image_bytes.endswith(
+            b"\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+        if (image_mime == "image/jpeg" and not is_jpeg) or (
+            image_mime == "image/png" and not is_png
+        ):
+            raise ValueError(
+                f"Embedded crop is not a complete image matching its MIME for drawing {key[0]!r}."
+            )
+        image_format_counts[image_mime] += 1
+
+        image_hash = hashlib.sha256(image_bytes).hexdigest()
+        unique_hashes.add(image_hash)
+        existing_hash = delivered_hashes_by_key.get(key, "")
+        evidence = evidence_by_key[key]
+        if existing_hash:
+            if image_hash != existing_hash:
+                raise ValueError(
+                    f"Embedded crop hash differs from the delivered image for drawing {key[0]!r}."
+                )
+            matched_count += 1
+        elif evidence.get("imageStatus") == "crop-failed":
+            failed_crop_ids.append(key[0])
+        else:
+            raise ValueError(f"No delivered image hash is available for drawing {key[0]!r}.")
+
+    return {
+        "sourceFile": source_path.name,
+        "sourceSha256": hashlib.sha256(source_path.read_bytes()).hexdigest(),
+        "sourceRecordCount": len(latest_rows),
+        "validEmbeddedImageCount": len(latest_rows),
+        "imageFormatCounts": image_format_counts,
+        "uniqueImageContentCount": len(unique_hashes),
+        "matchedDeliveredImageHashCount": matched_count,
+        "hashMismatchCount": 0,
+        "failedCropCount": len(failed_crop_ids),
+        "failedCropIds": failed_crop_ids,
+    }
+
+
 def build_evidence(input_dir, public_dir):
     drawing_rows = read_csv(input_dir / "automatic_requirements (7).csv")
+    latest_crop_rows = read_csv(input_dir / "automatic_requirements (8).csv")
     audit_rows = read_csv(input_dir / "crop_audit (1).csv")
     manifest = json.loads((input_dir / "evidence_manifest.json").read_text(encoding="utf-8"))
     audit_by_id = {row.get("ID", ""): row for row in audit_rows if row.get("ID")}
-    delivered = safe_extract_images(
-        input_dir / "evidence_crops-20261110T165003Z-1-001.zip",
+    delivered, archive_stats = safe_extract_images(
+        input_dir / "evidence_crops-20261123T215705Z-1-001.zip",
         public_dir / "evidence",
+        manifest,
     )
 
     evidence_rows = []
@@ -335,6 +800,11 @@ def build_evidence(input_dir, public_dir):
             image_status = "missing-delivered"
         else:
             image_status = "no-reference"
+        image_status_reason = (
+            "Crop unavailable. The source text is retained; verify against the original drawing PDF."
+            if image_status == "crop-failed"
+            else ""
+        )
         evidence_row = {
             **row,
             "recordIdentity": record_digest(row),
@@ -342,6 +812,7 @@ def build_evidence(input_dir, public_dir):
             "cropAudit": audit,
             "imageUrl": image_url or "",
             "imageStatus": image_status,
+            "imageStatusReason": image_status_reason,
         }
         evidence_rows.append(evidence_row)
         records_by_id.setdefault(record_id, []).append(evidence_row)
@@ -363,27 +834,99 @@ def build_evidence(input_dir, public_dir):
                 "sourceRecords": source_records,
             }
 
+    unique_id_status_counts = {
+        status: sum(1 for entry in evidence.values() if entry.get("imageStatus") == status)
+        for status in sorted({entry.get("imageStatus", "") for entry in evidence.values()})
+    }
+    candidate_row_status_counts = {
+        status: sum(1 for entry in evidence_rows if entry.get("imageStatus") == status)
+        for status in sorted({entry.get("imageStatus", "") for entry in evidence_rows})
+    }
+    delivered_hashes_by_key = {}
+    for record in evidence_rows:
+        image_url = record.get("imageUrl", "")
+        image_path = public_dir / image_url.lstrip("/")
+        image_hash = (
+            hashlib.sha256(image_path.read_bytes()).hexdigest()
+            if image_url and image_path.is_file()
+            else ""
+        )
+        delivered_hashes_by_key[(record.get("ID", ""), record.get("Entity ID/Tag", ""))] = image_hash
+    latest_embedded_crop_audit = audit_latest_embedded_crops(
+        input_dir,
+        latest_crop_rows,
+        evidence_rows,
+        delivered_hashes_by_key,
+    )
     output = {
         "sourceFile": "automatic_requirements (7).csv",
         "rowCount": len(drawing_rows),
+        "candidateRowCount": len(drawing_rows),
         "uniqueIdCount": len(evidence),
         "manifestRecordCount": len(manifest),
-        "cropAuditRecordCount": len(audit_rows),
+        "cropAuditSourceFileRecordCount": len(audit_rows),
+        "cropAuditRecordCount": len(evidence_rows),
         "manifestStatusCounts": {
             status: sum(1 for entry in manifest.values() if entry.get("status") == status)
             for status in sorted({entry.get("status", "") for entry in manifest.values()})
         },
-        "archiveImageCount": len(delivered),
-        "imageStatusCounts": {
-            status: sum(1 for entry in evidence.values() if entry.get("imageStatus") == status)
-            for status in sorted({entry.get("imageStatus", "") for entry in evidence.values()})
-        },
+        **archive_stats,
+        "archiveImageCount": archive_stats["archiveFileCount"],
+        "imageStatusCounts": unique_id_status_counts,
+        "uniqueIdImageStatusCounts": unique_id_status_counts,
+        "candidateRowImageStatusCounts": candidate_row_status_counts,
+        "latestEmbeddedCropAudit": latest_embedded_crop_audit,
         "records": evidence_rows,
         "byId": evidence,
     }
     (public_dir / "data").mkdir(parents=True, exist_ok=True)
     (public_dir / "data" / "drawing-evidence.json").write_text(
         json.dumps(output, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
+    report_path = public_dir.parent / "reports" / "crop-delivery-audit.csv"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    with report_path.open("w", encoding="utf-8", newline="") as report_file:
+        fieldnames = [
+            "Candidate Row", "Status", "Drawing ID", "Entity ID/Tag", "Sheet", "PDF Page",
+            "Expected Filename", "Expected Path", "Manifest Status", "Delivered Image URL",
+            "Unique Image Content SHA-256",
+        ]
+        writer = csv.DictWriter(report_file, fieldnames=fieldnames)
+        writer.writeheader()
+        for index, record in enumerate(evidence_rows, start=1):
+            manifest_entry = record.get("manifest", {})
+            path = PurePosixPath(record.get("Crop Image Path") or manifest_entry.get("image_path", ""))
+            image_url = record.get("imageUrl", "")
+            image_hash = delivered_hashes_by_key.get(
+                (record.get("ID", ""), record.get("Entity ID/Tag", "")), ""
+            )
+            writer.writerow({
+                "Candidate Row": index,
+                "Status": record.get("imageStatus", ""),
+                "Drawing ID": record.get("ID", ""),
+                "Entity ID/Tag": record.get("Entity ID/Tag", ""),
+                "Sheet": record.get("Drawing Sheet", ""),
+                "PDF Page": record.get("PDF Page", ""),
+                "Expected Filename": path.name,
+                "Expected Path": path.as_posix(),
+                "Manifest Status": manifest_entry.get("status", ""),
+                "Delivered Image URL": image_url,
+                "Unique Image Content SHA-256": image_hash,
+            })
+    summary_path = report_path.with_name("crop-delivery-audit-summary.json")
+    summary_path.write_text(
+        json.dumps({
+            "archiveFileCount": output["archiveFileCount"],
+            "uniqueImageContentCount": output["uniqueImageContentCount"],
+            "duplicateImageContentCount": output["duplicateImageContentCount"],
+            "candidateRowCount": output["candidateRowCount"],
+            "uniqueIdCount": output["uniqueIdCount"],
+            "manifestRecordCount": output["manifestRecordCount"],
+            "manifestStatusCounts": output["manifestStatusCounts"],
+            "candidateRowImageStatusCounts": output["candidateRowImageStatusCounts"],
+            "uniqueIdImageStatusCounts": output["uniqueIdImageStatusCounts"],
+        }, ensure_ascii=False, indent=2),
+        encoding="utf-8",
     )
     return output
 
@@ -408,17 +951,24 @@ def main():
     public_dir = args.public_dir.resolve()
     for required in (
         "RO_Final_Engine_Results.xlsx",
+        "RO_Construction_V5_Final.xlsx",
         "RO_Construction_V3_9_Simplified_20261110_012128.xlsx",
         "automatic_requirements (7).csv",
+        "automatic_requirements (8).csv",
         "crop_audit (1).csv",
         "evidence_manifest.json",
-        "evidence_crops-20261110T165003Z-1-001.zip",
+        "evidence_crops-20261123T215705Z-1-001.zip",
+        "APEX Drawing to Specification Review Matrix.xlsx",
+        "Final_Text_Extraction(1).csv",
+        "text_extraction.py",
     ):
         if not (input_dir / required).is_file():
             raise FileNotFoundError(f"Required team input is missing: {input_dir / required}")
 
     engine_file = "RO_Final_Engine_Results.xlsx"
     build_coverage(input_dir, public_dir)
+    review_guide = build_apex_review_guide(input_dir, public_dir)
+    specification_version = build_specification_version(input_dir, public_dir)
     engine_sheets = workbook_sheets(input_dir / engine_file)
     candidates = engine_sheets["Candidate Decisions"]
     if len(candidates) != 157:
@@ -458,6 +1008,13 @@ def main():
     drawing_records = evidence_data["byId"]
     source_rows = read_csv(input_dir / "automatic_requirements (7).csv")
     source_by_id = {row.get("ID", ""): row for row in source_rows}
+    v5 = build_v5_dataset(
+        input_dir,
+        drawing_records,
+        source_rows,
+        "RO_Construction_V5_Final.xlsx",
+    )
+    datasets[0] = v5["dataset"]
 
     grouped = {}
     for finding in findings:
@@ -564,6 +1121,7 @@ def main():
         "preparedAt": datetime.now(timezone.utc).isoformat(),
         "datasets": datasets,
         "diagnostics": {
+            **v5["diagnostics"],
             "candidateDecisions": len(candidates),
             "duplicateSourceRows": duplicate_source_rows,
             "candidateDecisionLabels": {label: sum(row.get("Decision") == label for row in candidates) for label in sorted(decisions)},
@@ -571,15 +1129,58 @@ def main():
             "simplifiedComparisonCount": sum(row["comparisonCount"] for row in roof_rows),
             "drawingRecordCount": evidence_data["rowCount"],
             "uniqueDrawingSourceIds": evidence_data["uniqueIdCount"],
+            "candidateDrawingRows": evidence_data["candidateRowCount"],
             "manifestRecordCount": evidence_data["manifestRecordCount"],
             "archiveImageCount": evidence_data["archiveImageCount"],
+            "uniqueImageContentCount": evidence_data["uniqueImageContentCount"],
+            "candidateRowImageStatusCounts": evidence_data["candidateRowImageStatusCounts"],
+            "reviewGuideRecordCount": len(review_guide["records"]),
+            "reviewGuideSource": review_guide["sourceFile"],
+            "specificationVersion": specification_version,
         },
     }
+    existing_dataset_path = public_dir / "data" / "review-datasets.json"
+    if existing_dataset_path.is_file():
+        existing_payload = json.loads(existing_dataset_path.read_text(encoding="utf-8"))
+        existing_rows_by_key = {}
+        for dataset in existing_payload.get("datasets", []):
+            for row in dataset.get("rows", []):
+                existing_rows_by_key[row.get("reviewKey", "")] = row
+        new_rows_by_key = {
+            row["reviewKey"]: row
+            for dataset in datasets
+            for row in dataset["rows"]
+        }
+        refreshed_source_references = 0
+        for review_key in existing_rows_by_key.keys() & new_rows_by_key.keys():
+            old_sources = {
+                source.get("ID", ""): source.get("evidence")
+                for source in existing_rows_by_key[review_key].get("sourceRecords", [])
+            }
+            refreshed_source_references += sum(
+                old_sources.get(source.get("ID", "")) != source.get("evidence")
+                for source in new_rows_by_key[review_key].get("sourceRecords", [])
+            )
+        payload["diagnostics"]["preservedReviewKeyCount"] = len(
+            existing_rows_by_key.keys() & new_rows_by_key.keys()
+        )
+        payload["diagnostics"]["refreshedEvidenceReferenceCount"] = refreshed_source_references
     (public_dir / "data").mkdir(parents=True, exist_ok=True)
     (public_dir / "data" / "review-datasets.json").write_text(
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
-    print(json.dumps(payload["diagnostics"], indent=2))
+    detailed_diagnostics = {
+        key: value
+        for key, value in payload["diagnostics"].items()
+        if key not in {
+            "v5CandidateMatches",
+            "v5RejectedCandidates",
+            "v5UnmatchedDrawings",
+            "v5UnmatchedSpecs",
+            "v5UnmatchedDrawingRows",
+        }
+    }
+    print(json.dumps(detailed_diagnostics, indent=2))
 
 
 if __name__ == "__main__":

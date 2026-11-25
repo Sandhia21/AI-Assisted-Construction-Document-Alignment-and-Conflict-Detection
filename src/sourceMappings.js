@@ -82,7 +82,4 @@ export const OPTIONAL_SOURCES = {
     ),
     keyFields: ["pdf_page_index", "block_id"],
   },
-  extractedBlocks: {
-    file: "extraction-runs/2026-11-10-run-01/extracted_blocks.csv",
-  },
 };

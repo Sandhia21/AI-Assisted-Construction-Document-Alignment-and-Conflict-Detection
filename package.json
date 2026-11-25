@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "prepare:data": "python scripts/preprocess_team_data.py",
-    "test": "node --test src/dataProcessing.test.js src/reviewModel.test.js src/reviewDatasets.test.js src/extractionContext.test.js"
+    "test": "node --test src/dataProcessing.test.js src/reviewModel.test.js src/reviewDatasets.test.js src/extractionContext.test.js src/apexReviewGuide.test.js"
   },
   "dependencies": {
     "react": "latest",

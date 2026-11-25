@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getApexReviewGuidance } from "./apexReviewGuide.js";
 import { classifyMatches, mapCsvDocument, parseCsvDocument } from "./dataProcessing.js";
-import { OPTIONAL_SOURCES, SOURCES } from "./sourceMappings.js";
+import { SOURCES } from "./sourceMappings.js";
 import {
   buildReviewBackup,
-  createExtractionContextMatcher,
   createLegacyReviewKey,
+  createSpecificationSourceMatcher,
   formatMachineAssessment,
   formatMachineReason,
   getComparisonScreening,
   getCoverageValue,
   getDrawingPage,
+  getDrawingSourceFieldValue,
   getDrawingSheet,
   getDrawingSourceRecord,
   getDrawingSourceRecords,
@@ -47,9 +49,85 @@ const COVERAGE_COLUMNS = [
   ["Exported", "Exported", "Count or status of records exported for the page."],
   ["Top Entity Types", "Top entity types", "Most frequent entity categories detected on the page."],
 ];
+const V5_RESULT_COLUMNS = {
+  "Candidate Matches": [
+    "Drawing crop", "Drawing ID", "Drawing Sheet", "BID SET Section",
+    "Drawing Topic / Property", "Drawing Requirement", "Candidate Rank",
+    "Specification ID", "Specification Section", "Specification Name",
+    "Specification Topic / Property", "Specification Requirement",
+  ],
+  "Rejected Candidates": [
+    "Drawing crop", "Drawing ID", "Specification ID", "Reason", "Drawing Clause", "Specification Clause",
+  ],
+  "Unmatched Drawing Rows": [
+    "Drawing crop", "ID", "Drawing Sheet", "BID SET Section", "Diagram Name",
+    "Topic / Property", "Requirement", "Reason",
+  ],
+  "Unmatched Drawings": [
+    "Drawing crop", "ID", "Original Requirement", "PDF Page", "Section", "Assembly", "Material", "Property", "Reason",
+  ],
+  "Unmatched Specs": [
+    "ID", "Original Requirement", "PDF Page", "Section", "Assembly", "Material", "Property", "Reason",
+  ],
+};
+
+const V5_COLUMN_LABELS = {
+  "Drawing crop": "Drawing image",
+  "Drawing Sheet": "Drawing sheet",
+  "BID SET Section": "Drawing section",
+  "Drawing Topic / Property": "Drawing topic / property",
+  "Drawing Requirement": "Drawing requirement",
+  "Candidate Rank": "Candidate rank",
+  "Specification Section": "Specification section",
+  "Specification Name": "Specification title",
+  "Specification Topic / Property": "Specification topic / property",
+  "Specification Requirement": "Specification requirement",
+  "Drawing Clause": "Drawing text",
+  "Specification Clause": "Specification text",
+  "Original Requirement": "Requirement",
+  "PDF Page": "PDF page",
+  "Topic / Property": "Topic / property",
+  Requirement: "Requirement",
+};
 
 function display(value, fallback = "Not supplied") {
   return value == null || String(value).trim() === "" ? fallback : String(value);
+}
+
+function formatTimestamp(value) {
+  if (!value) return "Not available";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Not available"
+    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function formatV5ResultValue(column, value) {
+  const text = display(value, "");
+  if (column !== "Reason") return text;
+  if (text === "No specification candidate met MIN_ROW_RETRIEVAL_SCORE") {
+    return "No candidate met the configured retrieval threshold.";
+  }
+  if (text === "No ranked, assembly-compatible candidate met the configured retrieval threshold; not a confirmed omission or conflict") {
+    return "No assembly-compatible candidate met the retrieval threshold. This does not confirm an omission or conflict.";
+  }
+  if (text === "ASSEMBLY_MISMATCH") return "Different assembly";
+  if (text === "DISTINCT_COMPONENT_CUES") return "Different component cues";
+  return text;
+}
+
+function formatDrawingImageStatus(status) {
+  if (status === "available") return "Open crop";
+  if (status === "crop-failed") return "Crop unavailable";
+  if (status === "missing-delivered") return "Image not delivered";
+  if (status === "conflicting-reference") return "Conflicting image reference";
+  return "No image reference";
+}
+
+function getV5ColumnLabel(resultType, column) {
+  if (column === "ID") return resultType === "Unmatched Specs" ? "Specification ID" : "Drawing ID";
+  if (column === "Reason") return resultType === "Rejected Candidates" ? "Why rejected" : "Why unmatched";
+  return V5_COLUMN_LABELS[column] ?? column;
 }
 
 function summarizeCoverageBlanks(records) {
@@ -57,27 +135,6 @@ function summarizeCoverageBlanks(records) {
     const count = records.filter((row) => getCoverageValue(row, field) === "Unavailable in source data").length;
     return count ? [`${label}: ${count}`] : [];
   });
-}
-
-async function parseExtractedBlocks(bytes) {
-  const parsed = parseCsvDocument(new TextDecoder("utf-8").decode(bytes));
-  const required = [
-    "spec_section", "part", "subsection", "level_a", "level_1", "level_2", "level_3",
-    "text", "exact_text", "spec_page", "pdf_page", "block_id", "leaf_depth",
-  ];
-  const normalizedHeaders = new Set(parsed.headers.map((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "")));
-  const missing = required.filter(
-    (header) => !normalizedHeaders.has(header.toLowerCase().replace(/[^a-z0-9]/g, "")),
-  );
-  if (missing.length) {
-    throw new Error(`The extracted blocks CSV is missing required columns: ${missing.join(", ")}.`);
-  }
-  if (!parsed.records.length) throw new Error("The extracted blocks CSV contains no records.");
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const fingerprint = [...new Uint8Array(digest)]
-    .map((value) => value.toString(16).padStart(2, "0"))
-    .join("");
-  return { records: parsed.records, fingerprint };
 }
 
 function safeReadJson(storage, key, fallback) {
@@ -168,6 +225,18 @@ async function fetchCsv(url, mapping, keys = []) {
   return mapped.records;
 }
 
+async function fetchSpecificationSource(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not load ${url} (HTTP ${response.status}).`);
+  const parsed = parseCsvDocument(await response.text());
+  const required = ["ID", "Section", "PDF Page", "Requirement", "Source Text"];
+  const missing = required.filter((header) => !parsed.headers.includes(header));
+  if (missing.length) {
+    throw new Error(`${url}: required columns are missing: ${missing.join(", ")}.`);
+  }
+  return parsed.records;
+}
+
 function sourceStatus(row, drawingRecords) {
   const ids = row.drawingIds ?? [];
   if (!ids.length) return "no-reference";
@@ -208,7 +277,7 @@ function EvidenceImages({ row, drawingRecords, onZoom }) {
         if (status !== "available" || !path || failed) {
           const label = {
             "missing-delivered": "Image is referenced but absent from the delivered archive.",
-            "crop-failed": "Crop failed or produced an empty rectangle; source text is retained.",
+            "crop-failed": source?.imageStatusReason || "Known extraction limitation: the crop produced an empty rectangle; source text is retained.",
             "conflicting-reference": "The source record has conflicting crop references; no image was selected.",
             "no-reference": "No crop reference was supplied for this drawing record.",
           }[status] ?? (failed
@@ -271,17 +340,20 @@ function App() {
   const [storageError, setStorageError] = useState(storedState.error);
   const [datasets, setDatasets] = useState([]);
   const [drawingRecords, setDrawingRecords] = useState({});
+  const [reviewGuide, setReviewGuide] = useState(null);
+  const [reviewGuideError, setReviewGuideError] = useState("");
+  const [specificationSourceRecords, setSpecificationSourceRecords] = useState([]);
+  const [specificationSourceError, setSpecificationSourceError] = useState("");
   const [coverageRecords, setCoverageRecords] = useState([]);
   const [coverageError, setCoverageError] = useState("");
-  const [extractionBlocks, setExtractionBlocks] = useState([]);
-  const [textBlockError, setTextBlockError] = useState("");
-  const [textBlockFingerprint, setTextBlockFingerprint] = useState("");
-  const [textBlockFilename, setTextBlockFilename] = useState("");
   const [diagnostics, setDiagnostics] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [preparedAt, setPreparedAt] = useState("");
   const [datasetId, setDatasetId] = useState("main-engine");
   const [activeTab, setActiveTab] = useState("queue");
+  const [v5ResultType, setV5ResultType] = useState("Candidate Matches");
+  const [v5Search, setV5Search] = useState("");
+  const [v5Page, setV5Page] = useState(0);
   const [coverageSearch, setCoverageSearch] = useState("");
   const [search, setSearch] = useState("");
   const [humanFilter, setHumanFilter] = useState("all");
@@ -301,9 +373,18 @@ function App() {
     let active = true;
     async function loadSources() {
       try {
-        const [datasetResponse, evidenceResponse, legacyMatches, terms, coverageResult, extractedResult] = await Promise.all([
+        const [datasetResponse, evidenceResponse, guideResult, legacyMatches, terms, coverageResult, specificationSourceResult] = await Promise.all([
           fetch(`${import.meta.env.BASE_URL}data/review-datasets.json`),
           fetch(`${import.meta.env.BASE_URL}data/drawing-evidence.json`),
+          fetch(`${import.meta.env.BASE_URL}data/apex-review-guide.json`)
+            .then(async (response) => {
+              if (!response.ok) throw new Error(`Could not load project review guide (HTTP ${response.status}).`);
+              return { guide: await response.json(), error: "" };
+            })
+            .catch((error) => {
+              console.error("Project review guide is unavailable.", error);
+              return { guide: null, error: error.message };
+            }),
           fetchCsv(
             `${import.meta.env.BASE_URL}data/${encodeURIComponent(SOURCES.matches.file)}`,
             SOURCES.matches.mappings,
@@ -323,21 +404,13 @@ function App() {
               console.error("Could not load optional coverage report.", error);
               return { records: [], error: error.message };
             }),
-          fetch(`${import.meta.env.BASE_URL}data/${OPTIONAL_SOURCES.extractedBlocks.file}`)
-            .then(async (response) => {
-              if (!response.ok) {
-                throw new Error(`Could not load optional extracted specification context (HTTP ${response.status}).`);
-              }
-              return parseExtractedBlocks(await response.arrayBuffer());
-            })
-            .then((result) => ({
-              ...result,
-              filename: OPTIONAL_SOURCES.extractedBlocks.file,
-              error: "",
-            }))
+          fetchSpecificationSource(
+            `${import.meta.env.BASE_URL}data/specification-versions/Final_Text_Extraction(1).csv`,
+          )
+            .then((records) => ({ records, error: "" }))
             .catch((error) => {
-              console.error("Could not load optional extracted specification context.", error);
-              return { records: [], fingerprint: "", filename: "", error: error.message };
+              console.error("Could not load the current specification source for cross-checking.", error);
+              return { records: [], error: error.message };
             }),
         ]);
         if (!datasetResponse.ok) throw new Error(`Could not load prepared review datasets (HTTP ${datasetResponse.status}).`);
@@ -348,11 +421,11 @@ function App() {
         if (!active) return;
         setDatasets([...prepared.datasets, legacyDataset]);
         setDrawingRecords(evidence.byId ?? {});
+        setReviewGuide(guideResult.guide);
+        setReviewGuideError(guideResult.error);
+        setSpecificationSourceRecords(specificationSourceResult.records);
+        setSpecificationSourceError(specificationSourceResult.error);
         setDiagnostics({ prepared: prepared.diagnostics, evidence });
-        setExtractionBlocks(extractedResult.records);
-        setTextBlockFingerprint(extractedResult.fingerprint);
-        setTextBlockFilename(extractedResult.filename);
-        setTextBlockError(extractedResult.error);
         setCoverageRecords(coverageResult.records);
         setCoverageError(coverageResult.error);
         setPreparedAt(prepared.preparedAt ?? "");
@@ -372,10 +445,34 @@ function App() {
   const selectedRow = rows.find((row) => row.reviewKey === selectedId);
   const selectedReviewKey = selectedRow?.reviewKey;
   const selectedReview = selectedRow ? savedReviews[selectedRow.reviewKey] : null;
+  const selectedGuidance = useMemo(
+    () => selectedRow ? getApexReviewGuidance(selectedRow, drawingRecords, reviewGuide ?? {}) : null,
+    [selectedRow, drawingRecords, reviewGuide],
+  );
+  const selectedGuidanceComparisons = useMemo(() => {
+    if (!selectedRow) return [];
+    const comparisons = selectedRow.raw?.comparisons?.length
+      ? selectedRow.raw.comparisons
+      : [selectedRow];
+    return comparisons.map((comparison) => {
+      const section =
+        comparison["Specification Section"] ??
+        comparison.Section ??
+        selectedRow.specificationSection ??
+        "";
+      const comparisonRow = { ...selectedRow, specificationSection: section };
+      return {
+        specificationId: comparison["Specification ID"] ?? selectedRow.specificationIds.join("; "),
+        section,
+        guidance: getApexReviewGuidance(comparisonRow, drawingRecords, reviewGuide ?? {}),
+      };
+    });
+  }, [selectedRow, drawingRecords, reviewGuide]);
 
   useEffect(() => {
     setPage(0);
     setSelectedId("");
+    setActiveTab("queue");
     setFormOwner("");
     setForm(reviewFormFrom());
     setFormMessage("");
@@ -459,18 +556,29 @@ function App() {
   }, [page, pageCount]);
 
   const assessmentOptions = [...new Set(rows.map((row) => row.assessment).filter(Boolean))];
-  const uniqueDrawingIds = new Set(rows.flatMap((row) => row.drawingIds ?? [])).size;
-  const comparisonCount = rows.reduce((total, row) => total + (row.comparisonCount ?? 1), 0);
-  const extractionContextMatcher = useMemo(
-    () => createExtractionContextMatcher(extractionBlocks),
-    [extractionBlocks],
+  const v5ResultRows = {
+    "Candidate Matches": diagnostics?.prepared?.v5CandidateMatches ?? [],
+    "Rejected Candidates": diagnostics?.prepared?.v5RejectedCandidates ?? [],
+    "Unmatched Drawing Rows": diagnostics?.prepared?.v5UnmatchedDrawingRows ?? [],
+    "Unmatched Drawings": diagnostics?.prepared?.v5UnmatchedDrawings ?? [],
+    "Unmatched Specs": diagnostics?.prepared?.v5UnmatchedSpecs ?? [],
+  }[v5ResultType];
+  const v5Columns = V5_RESULT_COLUMNS[v5ResultType];
+  const v5FilteredRows = v5ResultRows.filter((item) =>
+    Object.values(item).join(" ").toLowerCase().includes(v5Search.trim().toLowerCase()),
   );
-  const extractionCoverage = useMemo(() => {
-    if (!extractionBlocks.length) return 0;
-    return rows.filter((row) => extractionContextMatcher(row).status === "verified").length;
-  }, [rows, extractionBlocks.length, extractionContextMatcher]);
-  const selectedSourceContext = selectedRow && extractionBlocks.length
-    ? extractionContextMatcher(selectedRow)
+  const v5PageCount = Math.max(1, Math.ceil(v5FilteredRows.length / PAGE_SIZE));
+  const v5VisibleRows = v5FilteredRows.slice(v5Page * PAGE_SIZE, (v5Page + 1) * PAGE_SIZE);
+  const specificationSourceMatcher = useMemo(
+    () => createSpecificationSourceMatcher(specificationSourceRecords),
+    [specificationSourceRecords],
+  );
+  const specificationSourceCoverage = useMemo(
+    () => rows.filter((row) => specificationSourceMatcher(row).status === "verified").length,
+    [rows, specificationSourceMatcher],
+  );
+  const selectedSpecificationSource = selectedRow && specificationSourceRecords.length
+    ? specificationSourceMatcher(selectedRow)
     : null;
   const selectedDrawingSourceRecords = selectedRow
     ? getDrawingSourceRecords(selectedRow, drawingRecords)
@@ -481,37 +589,10 @@ function App() {
   const counts = {
     pending: rows.filter((row) => !savedReviews[row.reviewKey]).length,
     confirmed: rows.filter((row) => savedReviews[row.reviewKey]?.decision === "confirmed").length,
-    rejected: rows.filter((row) => savedReviews[row.reviewKey]?.decision === "not-conflict").length,
-    duplicate: rows.filter((row) => savedReviews[row.reviewKey]?.decision === "duplicate").length,
-    clarification: rows.filter((row) => savedReviews[row.reviewKey]?.decision === "clarification").length,
-    imageAvailable: rows.filter((row) => sourceStatus(row, drawingRecords) === "available").length,
-    imageMissing: rows.filter((row) => sourceStatus(row, drawingRecords) === "missing-delivered").length,
   };
 
   function updateForm(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
-  }
-
-  async function importExtractedBlocks(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setTextBlockError("");
-    try {
-      const bytes = await file.arrayBuffer();
-      const result = await parseExtractedBlocks(bytes);
-      setExtractionBlocks(result.records);
-      setTextBlockFingerprint(result.fingerprint);
-      setTextBlockFilename(file.name);
-      setTextBlockError("");
-      setDownloadMessage(
-        `Loaded ${result.records.length} extracted blocks as a separate source version (SHA-256 ${result.fingerprint.slice(0, 16)}…). No AUTO ID or row-position join was performed.`,
-      );
-    } catch (error) {
-      console.error(`Could not import extracted source context from ${file.name}.`, error);
-      setTextBlockError(error.message);
-    } finally {
-      event.target.value = "";
-    }
   }
 
   function openReview(row) {
@@ -773,23 +854,12 @@ function App() {
               <article className="stat-card human-stat"><span className="stat-label">Reviewed</span><strong>{rows.length - counts.pending}</strong><span className="stat-hint">Saved human decisions</span></article>
               <article className="stat-card human-stat"><span className="stat-label">Confirmed conflicts</span><strong>{counts.confirmed}</strong><span className="stat-hint">Human decisions only</span></article>
             </div>
-            <div aria-label="Additional review and evidence counts" className="status-strip">
-              <span>{dataset.id === "roof-simplified" ? `${rows.length} grouped findings` : `${rows.length} candidate pairs`}</span>
-              <span>{comparisonCount} source comparisons</span>
-              <span>{uniqueDrawingIds} unique drawing IDs</span>
-              <span>{counts.rejected} not a conflict</span>
-              <span>{counts.duplicate} duplicates</span>
-              <span>{counts.clarification} clarification requests</span>
-              <span>{counts.imageAvailable} rows with images</span>
-              <span>{counts.imageMissing} referenced images missing</span>
-            </div>
           </section>
 
           <nav aria-label="Dashboard sections" className="tab-row review-tabs">
             <button aria-pressed={activeTab === "queue"} className={activeTab === "queue" ? "tab active" : "tab"} onClick={() => setActiveTab("queue")} type="button">Review queue <span>{rows.length}</span></button>
-            <button aria-pressed={activeTab === "coverage"} className={activeTab === "coverage" ? "tab active" : "tab"} onClick={() => setActiveTab("coverage")} type="button">Coverage <span>{coverageRecords.length || "—"}</span></button>
-            <span className="tab-spacer" />
-            <span className="data-status">Source run date: {display(dataset.provenance?.sourceRunDate)} · Prepared/imported: {display(preparedAt)}</span>
+            {dataset.id === "main-engine" && <button aria-pressed={activeTab === "retrieval"} className={activeTab === "retrieval" ? "tab active" : "tab"} onClick={() => setActiveTab("retrieval")} type="button">Retrieval results <span>{diagnostics?.prepared?.v5SheetCounts?.["Candidate Matches"] ?? "—"}</span></button>}
+            <button aria-pressed={activeTab === "coverage"} className={activeTab === "coverage" ? "tab active" : "tab"} onClick={() => setActiveTab("coverage")} type="button">Drawing coverage <span>{coverageRecords.length || "—"}</span></button>
           </nav>
 
           {activeTab === "queue" ? (
@@ -838,31 +908,13 @@ function App() {
                 </div>
               </section>
               <details className="panel data-diagnostics">
-                <summary>Source and import diagnostics</summary>
-                <div className="source-context-import">
-                  <div>
-                    <strong>Optional extracted specification context</strong>
-                    <p>
-                      {extractionBlocks.length
-                      ? `${textBlockFilename} · ${extractionBlocks.length} rows · ${extractionCoverage} of ${rows.length} findings have a unique verified match · extraction version SHA-256 ${textBlockFingerprint}`
-                        : "No extracted_blocks.csv is bundled. Upload it to verify exact text, section, and PDF-page context; current findings remain unchanged."}
-                    </p>
-                    <label className="button button-secondary file-picker">
-                      Import extracted_blocks.csv
-                      <input accept=".csv,text/csv" onChange={importExtractedBlocks} type="file" />
-                    </label>
-                    {textBlockError && <p className="review-alert" role="alert">{textBlockError}</p>}
-                  </div>
-                </div>
+                <summary>Data quality and freshness</summary>
                 <div className="diagnostic-grid">
-                  <div><strong>Candidate Decisions</strong><span>{diagnostics?.prepared?.candidateDecisions ?? "Not loaded"} rows · {JSON.stringify(diagnostics?.prepared?.candidateDecisionLabels ?? {})}</span></div>
-                  <div><strong>Simplified review</strong><span>{diagnostics?.prepared?.simplifiedFindingCount ?? "Not loaded"} grouped findings · {diagnostics?.prepared?.simplifiedComparisonCount ?? "Not loaded"} drawing/specification comparisons</span></div>
-                  <div><strong>Drawing source</strong><span>{diagnostics?.prepared?.drawingRecordCount ?? "Not loaded"} CSV rows · {diagnostics?.prepared?.uniqueDrawingSourceIds ?? "Not loaded"} unique IDs · {diagnostics?.prepared?.cropAuditRecordCount ?? "Not loaded"} crop-audit rows</span></div>
-                  <div><strong>Crop delivery</strong><span>{diagnostics?.evidence?.manifestRecordCount ?? "Not loaded"} manifest entries · {JSON.stringify(diagnostics?.evidence?.manifestStatusCounts ?? {})} · {diagnostics?.evidence?.archiveImageCount ?? "Not loaded"} delivered archive images</span></div>
-                  <div><strong>Image availability</strong><span>{JSON.stringify(diagnostics?.evidence?.imageStatusCounts ?? {})}</span></div>
-                  <div><strong>Import time</strong><span>{display(preparedAt)}</span></div>
-                  <div><strong>Current source version</strong><span>{dataset.provenance?.sourceFile} · {dataset.provenance?.sourceSheet} · {display(dataset.provenance?.engineVersion)}</span></div>
-                  <div><strong>Coverage export</strong><span>{coverageError || `${coverageRecords.length} rows`}</span></div>
+                  <div><strong>Dashboard data refreshed</strong><span>{formatTimestamp(preparedAt)} (your local time)</span></div>
+                  <div><strong>Source run date</strong><span>{dataset.provenance?.sourceRunDate && dataset.provenance.sourceRunDate !== "Not supplied" ? formatTimestamp(dataset.provenance.sourceRunDate) : "Not provided by the source workbook."}</span></div>
+                  {dataset.id === "main-engine" && <div><strong>Specification source check</strong><span>{specificationSourceCoverage} of {rows.length} findings match the supplied extraction by ID, text, section, and PDF page. {rows.length - specificationSourceCoverage} need manual source checking. This check is against the extracted CSV, not the original PDF.{specificationSourceError ? ` ${specificationSourceError}` : ""}</span></div>}
+                  {diagnostics?.evidence?.latestEmbeddedCropAudit && <div><strong>Drawing image check</strong><span>{diagnostics.evidence.latestEmbeddedCropAudit.matchedDeliveredImageHashCount} of {diagnostics.evidence.latestEmbeddedCropAudit.sourceRecordCount} embedded crops match the delivered image files; {diagnostics.evidence.latestEmbeddedCropAudit.failedCropCount} placeholders need replacement.</span></div>}
+                  <div><strong>Source workbook</strong><span>{display(dataset.provenance?.sourceFile)} · {display(dataset.provenance?.sourceSheet)} · {display(dataset.provenance?.engineVersion)}</span></div>
                 </div>
               </details>
                 </>
@@ -912,6 +964,10 @@ function App() {
                           ["Crop generation status", record["Crop Status"]],
                           ["Crop delivery status", record.imageStatus],
                           ["Crop image path", record["Crop Image Path"]],
+                          ...[
+                            "Specification Date", "Section", "Part", "Subsection",
+                            "Level A", "Level 1", "Level 2", "Level 3",
+                          ].map((field) => [field, getDrawingSourceFieldValue(record, field)]),
                         ].filter(([, value]) => String(value ?? "").trim());
                         return (
                           <article key={record.ID}>
@@ -928,41 +984,46 @@ function App() {
                         <div className="evidence-value"><dt>Specification ID(s)</dt><dd>{display(selectedRow.specificationIds.join("; "))}</dd></div>
                         <div className="evidence-value"><dt>PDF page(s)</dt><dd>{display(selectedRow.specificationPage)}</dd></div>
                         <div className="evidence-value"><dt>Section</dt><dd>{display(selectedRow.specificationSection)}</dd></div>
-                        <div className="evidence-value"><dt>Specification name</dt><dd>{display(selectedRow.raw?.["Specification Name"] || (selectedSourceContext?.status === "verified" ? selectedSourceContext.record.specification_name : "" ), "Unavailable in source data")}</dd></div>
+                        <div className="evidence-value"><dt>Specification name</dt><dd>{display(selectedRow.raw?.["Specification Name"], "Unavailable in source data")}</dd></div>
                         <div className="evidence-value"><dt>Assembly / material</dt><dd>{[selectedRow.specificationAssembly, selectedRow.specificationMaterial].filter(Boolean).join(" · ") || "Not supplied"}</dd></div>
                         <div className="evidence-value"><dt>Value / comparator</dt><dd>{[selectedRow.specificationValue, selectedRow.specificationComparator].filter(Boolean).join(" · ") || "Not supplied"}</dd></div>
                       </dl>
                       <h5 className="quote-label">Original specification requirement</h5><SourceQuote>{selectedRow.specificationRequirement}</SourceQuote>
                       <h5 className="quote-label">Original specification source text</h5><SourceQuote>{selectedRow.specificationSourceText}</SourceQuote>
-                      <p className="context-match-status" role="status">{selectedSourceContext?.status === "verified" ? "Unique specification source context is expanded below." : `Structured specification context unavailable: ${selectedSourceContext?.reason ?? "matching extracted blocks were not loaded."}`}</p>
-                      <details className="source-context-details" open={selectedSourceContext?.status === "verified"}>
-                        <summary>Extracted specification source context</summary>
-                        {!extractionBlocks.length ? (
-                          <p className="context-unavailable">Context unavailable. Upload the matching extracted_blocks.csv in Source and import diagnostics. Extraction text is cleaned; it is not untouched PDF text.</p>
-                        ) : selectedSourceContext?.status === "verified" ? (
-                          <div className="extracted-context">
-                            <p className="context-match-status">{selectedSourceContext.reason} · extracted source version {textBlockFingerprint ? textBlockFingerprint.slice(0, 16) : "bundled CSV"}…</p>
-                            <dl className="evidence-list">
-                              <div className="evidence-value"><dt>Section</dt><dd>{display(selectedSourceContext.record.spec_section)}</dd></div>
-                              <div className="evidence-value"><dt>Project</dt><dd>{display(selectedSourceContext.record.project_name, "Unavailable in source data")}</dd></div>
-                              <div className="evidence-value"><dt>Specification name</dt><dd>{display(selectedSourceContext.record.specification_name, "Unavailable in source data")}</dd></div>
-                              <div className="evidence-value"><dt>Specification date</dt><dd>{display(selectedSourceContext.record.specification_date, "Unavailable in source data")}</dd></div>
-                              <div className="evidence-value"><dt>Part</dt><dd>{display(selectedSourceContext.record.part)}</dd></div>
-                              <div className="evidence-value"><dt>Subsection</dt><dd>{display(selectedSourceContext.record.subsection)}</dd></div>
-                              <div className="evidence-value"><dt>Related section</dt><dd>{display(selectedSourceContext.record.related_section, "Unavailable in source data")}</dd></div>
-                              <div className="evidence-value"><dt>Property / material</dt><dd>{[selectedSourceContext.record.property, selectedSourceContext.record.product_material].filter(Boolean).join(" · ") || "Unavailable in source data"}</dd></div>
-                              <div className="evidence-value"><dt>Parent clauses</dt><dd>{["level_a", "level_1", "level_2", "level_3"].map((key) => selectedSourceContext.record[key]).filter(Boolean).join("\n") || "Not supplied"}</dd></div>
-                              <div className="evidence-value"><dt>Printed specification page</dt><dd>{display(selectedSourceContext.record.spec_page)}</dd></div>
-                              <div className="evidence-value"><dt>PDF page</dt><dd>{display(selectedSourceContext.record.pdf_page)}</dd></div>
-                              <div className="evidence-value"><dt>Leaf text</dt><dd>{display(selectedSourceContext.record.text)}</dd></div>
-                              <div className="evidence-value"><dt>Extraction row / block</dt><dd>{display(selectedSourceContext.record.row_id)} · block {display(selectedSourceContext.record.block_id)}</dd></div>
-                              <div className="evidence-value"><dt>Source coordinates</dt><dd>{["x0", "y0", "x1", "y1"].map((key) => `${key} ${display(selectedSourceContext.record[key])}`).join(" · ")}</dd></div>
-                            </dl>
-                            <p className="privacy-note">This is extracted, cleaned source text. It is not verbatim PDF text. The relationship was verified by exact text, section, and PDF page—not AUTO ID, BLOCK ID, or row position.</p>
-                          </div>
-                        ) : (
-                          <p className="context-unavailable">Context unavailable: {selectedSourceContext?.reason ?? "No verified source context."}</p>
-                        )}
+                      <p className="context-match-status" role="status">{selectedSpecificationSource?.status === "verified" ? selectedSpecificationSource.reason : `Specification CSV cross-check unavailable: ${selectedSpecificationSource?.reason ?? specificationSourceError ?? "source CSV was not loaded."}`}</p>
+                      {selectedSpecificationSource?.status === "verified" && (
+                        <details className="source-context-details" open>
+                          <summary>Matched specification source CSV record</summary>
+                          <dl className="evidence-list">
+                            {[
+                              ["Source ID", selectedSpecificationSource.record.ID],
+                              ["Section", selectedSpecificationSource.record.Section],
+                              ["PDF page", selectedSpecificationSource.record["PDF Page"]],
+                              ["Specification name", selectedSpecificationSource.record["Specification Name"]],
+                              ["Specification date", selectedSpecificationSource.record["Specification Date"]],
+                              ["Hierarchy", ["Part", "Subsection", "Level A", "Level 1", "Level 2", "Level 3"].map((key) => selectedSpecificationSource.record[key]).filter(Boolean).join("\n")],
+                              ["Topic / property", selectedSpecificationSource.record["Topic / Property"]],
+                              ["Requirement", selectedSpecificationSource.record.Requirement],
+                              ["Conditions", selectedSpecificationSource.record.Conditions],
+                              ["Extracted source text", selectedSpecificationSource.record["Source Text"]],
+                              ["Related section", selectedSpecificationSource.record["Referenced Section"]],
+                            ].filter(([, value]) => String(value ?? "").trim()).map(([label, value]) => <div className="evidence-value" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                          </dl>
+                          <p className="privacy-note">This cross-check requires the specification ID, exact requirement or source text, section, and PDF page to agree. It verifies against the supplied extracted CSV, not against the original PDF.</p>
+                        </details>
+                      )}
+                      <details className="source-context-details review-guide-details">
+                        <summary>Project review guide</summary>
+                        {reviewGuideError && <p className="context-unavailable" role="status">Project review guide data is unavailable in this deployment. {reviewGuideError}</p>}
+                        <dl className="evidence-list">
+                          <div className="evidence-value"><dt>Drawing group</dt><dd>{selectedGuidance?.drawingGroup || "Unable to determine from available metadata."}</dd></div>
+                          <div className="evidence-value"><dt>Relevant guide sections</dt><dd>{selectedGuidance?.relevantSections.length
+                            ? selectedGuidance.relevantSections.map((item) => `${item.section}${item.title ? ` — ${item.title}` : ""}`).join("\n")
+                            : "Unable to determine from available metadata."}</dd></div>
+                          {selectedGuidanceComparisons.map((comparison, index) => <div className="evidence-value" key={`${comparison.specificationId}-${comparison.section}-${index}`}><dt>Current comparison section</dt><dd>{display(comparison.specificationId, "Specification ID unavailable")} · {display(comparison.section, "Section unavailable")} — {comparison.guidance.sectionLabel}</dd></div>)}
+                          <div className="evidence-value"><dt>Guidance source</dt><dd>{display(selectedGuidance?.sourceFile)} · {display(selectedGuidance?.sourceSheet)}</dd></div>
+                        </dl>
+                        <p className="privacy-note">{selectedGuidance?.note ?? "Project-specific guidance only; it does not determine specification applicability or a conflict."}</p>
                       </details>
                       {selectedRow.raw?.comparisons?.length > 1 && <details className="source-record-details" open><summary>All specification comparison rows ({selectedRow.raw.comparisons.length})</summary>{selectedRow.raw.comparisons.map((item, index) => <article key={`${item["Specification ID"]}-${index}`}><h5>{item["Specification ID"]} · page {display(item["Specification Page"])}</h5><SourceQuote>{item["Specification Requirement"]}</SourceQuote><p>{display(item.Reason)}</p></article>)}</details>}
                     </article>
@@ -991,7 +1052,7 @@ function App() {
                       <div className="evidence-value"><dt>Confidence</dt><dd>{display(selectedRow.confidence)}</dd></div>
                       <div className="evidence-value"><dt>Preliminary Validation Audit</dt><dd>{display(selectedRow.validationAudit)}</dd></div>
                       {Object.keys(selectedRow.humanReviewSource ?? {}).length > 0 && <div className="evidence-value"><dt>Source workbook Human Review (preliminary)</dt><dd>{Object.entries(selectedRow.humanReviewSource).filter(([key]) => key !== "Finding" && key !== "Drawing ID" && key !== "Specification ID").map(([key, value]) => `${key}: ${display(value)}`).join(" · ") || "No preliminary labels supplied"} — separate from the saved reviewer decision below.</dd></div>}
-                      <div className="evidence-value"><dt>Source version / dates</dt><dd>{display(selectedRow.provenance?.engineVersion)} · run date {display(selectedRow.provenance?.sourceRunDate)} · file modified {display(selectedRow.provenance?.sourceFileModifiedAt)}</dd></div>
+                      <div className="evidence-value"><dt>Source version</dt><dd>{display(selectedRow.provenance?.engineVersion)}</dd></div>
                     </dl>
                     {selectedRow.legacyWarning && <p className="review-warning">{selectedRow.legacyWarning}</p>}
                   </article>
@@ -1018,10 +1079,35 @@ function App() {
                 </section>
               )}
             </div>
+          ) : activeTab === "retrieval" && dataset.id === "main-engine" ? (
+            <section className="panel coverage-panel">
+              <div className="panel-heading"><div><p className="eyebrow">Matching results</p><h3>Ranked candidates and unmatched records</h3></div><span className="record-count">{v5FilteredRows.length} of {v5ResultRows.length} records</span></div>
+              <p className="coverage-intro">Ranked results are possible matches, not confirmed conflicts. “Unmatched” means the system did not find a candidate that met its threshold; it does not confirm a missing requirement. Record decisions in the Review queue.</p>
+              {diagnostics?.prepared?.v5SpecificationEvidenceAudit && <p className="coverage-intro">Specification cross-check against {diagnostics.prepared.v5SpecificationEvidenceAudit.sourceFile}: {diagnostics.prepared.v5SpecificationEvidenceAudit.referencesFoundById} of {diagnostics.prepared.v5SpecificationEvidenceAudit.referenceCount} IDs exist in the supplied extraction; {diagnostics.prepared.v5SpecificationEvidenceAudit.exactTextSectionPageMatches} also match requirement text, section, and PDF page exactly. The other {diagnostics.prepared.v5SpecificationEvidenceAudit.unverifiedReferenceCount} references need source review. This compares extracted CSV text, not the original specification PDF.</p>}
+              <div className="review-filters">
+                <label className="filter-control"><span>Result type</span><select onChange={(event) => { setV5ResultType(event.target.value); setV5Page(0); }} value={v5ResultType}>{Object.keys(V5_RESULT_COLUMNS).map((name) => <option key={name} value={name}>{name} · {diagnostics?.prepared?.v5SheetCounts?.[name] ?? 0}</option>)}</select></label>
+                <label className="search-control coverage-search"><span className="sr-only">Search V5 results</span><input onChange={(event) => { setV5Search(event.target.value); setV5Page(0); }} placeholder="Search IDs, requirements, sections…" type="search" value={v5Search} /></label>
+              </div>
+              <div className="table-scroll"><table className="match-table v5-results-table"><thead><tr>{v5Columns.map((column) => <th data-column={column} key={column}>{getV5ColumnLabel(v5ResultType, column)}</th>)}</tr></thead><tbody>
+                {v5VisibleRows.map((item, index) => {
+                  const drawingId = item["Drawing ID"] ?? (
+                    ["Unmatched Drawing Rows", "Unmatched Drawings"].includes(v5ResultType) ? item.ID : ""
+                  );
+                  const drawingEvidence = drawingId ? diagnostics?.evidence?.byId?.[drawingId] : null;
+                  return <tr key={`${v5ResultType}-${v5Page}-${index}`}>{v5Columns.map((column) => <td data-column={column} key={column}>{column === "Drawing crop"
+                    ? drawingEvidence?.imageUrl && drawingEvidence.imageStatus === "available"
+                      ? <a href={`${import.meta.env.BASE_URL}${drawingEvidence.imageUrl.replace(/^\//, "")}`} rel="noreferrer" target="_blank">{formatDrawingImageStatus(drawingEvidence.imageStatus)}</a>
+                      : formatDrawingImageStatus(drawingEvidence?.imageStatus)
+                    : formatV5ResultValue(column, item[column])}</td>)}</tr>;
+                })}
+                {!v5VisibleRows.length && <tr><td className="empty-cell" colSpan={v5Columns.length}>No records match this search.</td></tr>}
+              </tbody></table></div>
+              <div className="queue-footer"><span>Showing {v5VisibleRows.length} rows per page. For human decisions, use the separate Review queue.</span><div className="pagination"><button className="button button-secondary" disabled={v5Page === 0} onClick={() => setV5Page((value) => value - 1)} type="button">Previous</button><span>Page {v5Page + 1} of {v5PageCount}</span><button className="button button-secondary" disabled={v5Page + 1 >= v5PageCount} onClick={() => setV5Page((value) => value + 1)} type="button">Next</button></div></div>
+            </section>
           ) : activeTab === "coverage" ? (
             <section className="panel coverage-panel">
               <div className="panel-heading"><div><p className="eyebrow">Source drawing coverage</p><h3>Coverage report</h3></div><span className="record-count">{coverageRecords.length} records</span></div>
-              <p className="coverage-intro">Coverage and extraction diagnostics only; these rows are not findings or human conflict decisions. Blank values are shown as “Unavailable in source data”; the export does not identify whether a blank is an extraction failure. A column absent from the source export is labeled separately. Zero and false values are preserved. Source values, including numeric-looking sheet titles, are displayed as supplied.</p>
+              <p className="coverage-intro">This report shows drawing-page coverage and extraction status, not findings or conflict decisions. Blank quality flags mean no flags were reported; blank entity types mean extraction found no entities. Neither proves information is absent from the drawings. Other missing values remain unavailable, and zero/false values are preserved.</p>
               {coverageRecords.length > 0 && <p className="coverage-intro">Blank source values: {summarizeCoverageBlanks(coverageRecords).join(" · ") || "none"}.</p>}
               {coverageError ? <p className="review-alert" role="alert">{coverageError}</p> : (
                 <>

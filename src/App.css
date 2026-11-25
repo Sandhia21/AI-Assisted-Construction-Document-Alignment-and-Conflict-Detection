@@ -383,11 +383,6 @@ summary:focus-visible {
   font-size: 14px;
 }
 
-.tab-spacer {
-  flex: 1;
-}
-
-.data-status,
 .record-count {
   color: var(--muted);
   font-size: 14px;
@@ -1304,60 +1299,6 @@ summary:focus-visible {
   font-weight: 600;
 }
 
-.status-strip {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px 15px;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #f9fbfc;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.status-strip span + span::before {
-  display: inline-block;
-  margin-right: 15px;
-  color: #b1bec7;
-  content: "·";
-}
-
-.source-context-import {
-  margin-top: 12px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #f8fafb;
-}
-
-.source-context-import strong {
-  font-size: 15px;
-}
-
-.source-context-import p {
-  margin: 4px 0 8px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.file-picker {
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-}
-
-.file-picker input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
 .source-context-details {
   margin-top: 16px;
   padding: 13px;
@@ -1440,6 +1381,36 @@ summary:focus-visible {
   white-space: normal;
 }
 
+.v5-results-table {
+  min-width: 1750px;
+  table-layout: auto;
+}
+
+.v5-results-table th,
+.v5-results-table td {
+  overflow-wrap: break-word;
+  vertical-align: top;
+  word-break: normal;
+}
+
+.v5-results-table [data-column="Drawing crop"] {
+  width: 110px;
+  min-width: 110px;
+}
+
+.v5-results-table [data-column$="Requirement"],
+.v5-results-table [data-column$="Clause"],
+.v5-results-table [data-column="Original Requirement"] {
+  width: 290px;
+  min-width: 250px;
+  max-width: 380px;
+}
+
+.v5-results-table [data-column="Reason"] {
+  min-width: 250px;
+  max-width: 360px;
+}
+
 @media (max-width: 1120px) {
   .review-shell {
     width: calc(100% - 36px);
@@ -1498,15 +1469,6 @@ summary:focus-visible {
 
   .header-dataset-control select {
     max-width: 100%;
-  }
-
-  .status-strip {
-    gap: 6px 10px;
-    font-size: 14px;
-  }
-
-  .status-strip span + span::before {
-    margin-right: 10px;
   }
 
   .dataset-control p {

@@ -398,3 +398,26 @@ export function getSpecificationMapping(match, specifications = []) {
     reason: reasons.join("; "),
   };
 }
+
+export function getVersionedSpecificationMapping(
+  match,
+  specifications = [],
+  matchingSpecificationFingerprint = "",
+  sourceSpecificationFingerprint = "",
+) {
+  if (
+    !matchingSpecificationFingerprint ||
+    !sourceSpecificationFingerprint ||
+    matchingSpecificationFingerprint !== sourceSpecificationFingerprint
+  ) {
+    return {
+      specification: null,
+      candidateSpecification: null,
+      idStatus: "Specification source version not confirmed",
+      evidenceStatus: "Version mapping pending",
+      matchingEvidence: "",
+      reason: "AUTO IDs are not joined because the matching output and source fingerprints are not confirmed as the same version.",
+    };
+  }
+  return getSpecificationMapping(match, specifications);
+}
