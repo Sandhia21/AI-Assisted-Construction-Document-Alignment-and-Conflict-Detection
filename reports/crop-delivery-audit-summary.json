@@ -1,0 +1,20 @@
+{
+  "archiveFileCount": 500,
+  "uniqueImageContentCount": 469,
+  "duplicateImageContentCount": 31,
+  "candidateRowCount": 504,
+  "uniqueIdCount": 503,
+  "manifestRecordCount": 503,
+  "manifestStatusCounts": {
+    "ok": 500,
+    "placeholder_empty_rect": 3
+  },
+  "candidateRowImageStatusCounts": {
+    "available": 501,
+    "crop-failed": 3
+  },
+  "uniqueIdImageStatusCounts": {
+    "available": 500,
+    "crop-failed": 3
+  }
+}
