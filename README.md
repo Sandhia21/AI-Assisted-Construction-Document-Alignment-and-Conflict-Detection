@@ -49,6 +49,12 @@ To serve the production build locally, first run `npm run build`, then `npm run 
 
 The app uses the prepared JSON and images in `public/`; ordinary development does not run Python extraction on startup. If source inputs are present and intentionally being reprocessed, `npm run prepare:data` runs `scripts/preprocess_team_data.py` using Python 3 standard-library modules and writes prepared files under `public/data/` and `public/evidence/`. Review the source files and outputs before running it because it regenerates those app assets. For the separate PDF extraction pipeline and its additional dependencies, see [EXTRACTION_PIPELINE.md](./EXTRACTION_PIPELINE.md).
 
+## Deploy to GitHub Pages
+
+The repository includes a GitHub Actions workflow that builds and deploys the site when changes are pushed to `main`, or when manually started from the Actions tab. In the repository's **Settings → Pages**, set the build and deployment source to **GitHub Actions**. The first successful workflow run publishes the site at `https://<owner>.github.io/<repository>/`.
+
+The build config automatically uses the repository subpath on GitHub Actions and `/` for local development. The deployed site contains the app's built assets, including files from `public/`; ensure those review datasets and evidence images are approved for public access before deployment. Reviews saved in a browser remain local to that browser and are not shared with other users.
+
 ## Reviewer walkthrough
 
 1. Choose a dataset from the selector. The primary V5 human-review queue has 386 numerical findings. Use **Retrieval results** to inspect the separate 1,921 ranked candidates and unmatched/rejected diagnostics. Earlier review datasets remain separate.
